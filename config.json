@@ -1,0 +1,40 @@
+{
+  "provider": "DashScope（通义千问）",
+  "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "model": "qwen-plus",
+  "api_key_b64": "",
+  "concurrency": 5,
+  "id_column": "通话记录id",
+  "text_column": "通话记录id",
+  "intent_column": "客户意向",
+  "extra_columns": [
+    "对话详情"
+  ],
+  "requirement_templates": {
+    "帮我看下用户操作上的问题，以及意向判": {
+      "requirement": "帮我看下用户操作上的问题，以及意向判断是否精准。",
+      "intent_rules": ""
+    }
+  },
+  "issue_templates": {
+    "帮我看下用户操作上的问题，以及意向判": {
+      "issue_types": [
+        "答非所问",
+        "机械重复同一话术",
+        "话术流程错误",
+        "打断客户",
+        "关键信息未介绍(价格/活动等)",
+        "产品或价格信息错误",
+        "超范围承诺",
+        "客户明确拒绝后仍推销",
+        "客户投诉未处理",
+        "客户要求转人工未响应",
+        "客户负面情绪未安抚",
+        "意向误判嫌疑",
+        "其他"
+      ],
+      "requirement": "帮我看下用户操作上的问题，以及意向判断是否精准。",
+      "intent_rules": ""
+    }
+  }
+}

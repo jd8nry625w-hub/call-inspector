@@ -1,3 +1,12 @@
+---
+title: AI 外呼通话巡检工作台
+colorFrom: orange
+colorTo: gray
+sdk: streamlit
+sdk_version: "1.38.0"
+app_file: app.py
+---
+
 # AI 外呼通话巡检工作台（云端部署版）
 
 把本地 `~/.call_inspector` 的通话巡检工作台打包成可部署到
@@ -50,6 +59,43 @@ api_key = "sk-你的DashScope或OpenAI兼容接口Key"
 
 `core.py` 的 `get_api_key()` 会在配置里没有 key 时自动读取这里的 Secrets。
 **不要把真实 key 写进仓库里的任何文件。**
+
+## 方案 B：部署到 Hugging Face Spaces（免 GitHub，推荐）
+
+如果你不想用 GitHub，HF Spaces 原生支持 Streamlit，且**不需要单独的 GitHub 仓库**——
+代码直接推到 HF 的 Space 仓库即可，得到的 `*.hf.space` 也是永久网址。
+
+### 1. 准备 HF 账号与 Token
+
+1. 注册 https://huggingface.co （免费）。
+2. Settings → Access Tokens → New token，权限选 **write**，复制 `hf_xxx`。
+
+### 2. 在你自己的机器终端推送
+
+```bash
+cd call_inspector_cloud
+pip install -U huggingface_hub
+huggingface-cli login          # 粘贴上面的 hf_xxx token
+huggingface-cli repo create call-inspector --type space --sdk streamlit
+git push https://你的用户名:hf_你的token@huggingface.co/spaces/你的用户名/call-inspector main
+```
+
+（HF 账号和 token 在 https://huggingface.co/settings/tokens 获取。）
+
+### 3. 配置 API Key
+
+在 Space 页面 **Settings → Repository secrets** 里添加：
+
+```
+API_KEY = sk-你的DashScope或OpenAI兼容接口Key
+```
+
+HF 会把 Secrets 作为环境变量注入进程，`core.py` 的 `get_api_key()` 已支持读取。
+
+### 4. 拿到永久网址
+
+稍等部署完成，即可得到 `https://你的用户名-call-inspector.hf.space`，永久可访问，
+不依赖你本机开机。
 
 ## 重要提醒（部署前须知）
 

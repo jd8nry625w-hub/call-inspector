@@ -7,6 +7,7 @@ LLM 分析调用、离线导出/导入、断点续跑。
 """
 import base64
 import json
+import os
 import re
 import shutil
 import threading
@@ -194,6 +195,9 @@ def get_api_key(cfg):
             key = (st.secrets.get("api_key") or "").strip()
         except Exception:
             pass
+    if not key:
+        # Hugging Face Spaces 等平台把 Secrets 以环境变量形式注入进程
+        key = (os.environ.get("API_KEY") or os.environ.get("api_key") or "").strip()
     return key
 
 

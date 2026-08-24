@@ -181,7 +181,7 @@ button:focus-visible, a:focus-visible {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-30%);
   background: var(--ink);
   color: #fff;
   padding: 10px 14px;
@@ -207,7 +207,7 @@ button:focus-visible, a:focus-visible {
   position: absolute;
   bottom: calc(100% + 2px);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-30%);
   border-width: 6px;
   border-style: solid;
   border-color: var(--ink) transparent transparent transparent;

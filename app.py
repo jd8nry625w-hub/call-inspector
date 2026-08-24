@@ -781,12 +781,29 @@ elif _selected == "巡检规则模板":
         st.divider()
         st.caption("已有模板（%d 个）" % len(_tpls))
         if _tpls:
-            for _n in _tpls:
+            _to_delete = None
+            for _i, _n in enumerate(_tpls):
                 _t = _tpls[_n]
                 _cnt = len(_t.get("issue_types") or [])
-                st.markdown("- **%s**：%d 项 · %s" % (
-                    _n, _cnt,
-                    ("已填要求" if (_t.get("requirement") or "").strip() else "无要求")))
+                c_info, c_del = st.columns([10, 1])
+                with c_info:
+                    st.markdown("- **%s**：%d 项 · %s" % (
+                        _n, _cnt,
+                        ("已填要求" if (_t.get("requirement") or "").strip() else "无要求")))
+                with c_del:
+                    if st.button("×", key=f"tpl_del_{_i}", help="删除模板：%s" % _n):
+                        _to_delete = _n
+            if _to_delete:
+                del _tpls[_to_delete]
+                core.save_config(cfg)
+                if st.session_state.get("tpl_pick") == _to_delete:
+                    st.session_state.pop("tpl_pick", None)
+                    st.session_state.pop("_tpl_pick_prev", None)
+                    st.session_state.pop("tpl_name_input", None)
+                    st.session_state.pop("tpl_issues", None)
+                    st.session_state.pop("tpl_req", None)
+                    st.session_state.pop("tpl_intent", None)
+                st.rerun()
         else:
             st.info("暂无模板，在左侧创建第一个。")
 

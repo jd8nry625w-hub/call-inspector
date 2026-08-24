@@ -45,13 +45,48 @@ if [ -z "$PROXY" ]; then
     fi
   done
 fi
+
+# 兜底2：读取 macOS 系统代理（Clash 开「系统代理」时写入）
+if [ -z "$PROXY" ]; then
+  for iface in "Wi-Fi" "Ethernet" "Thunderbolt Bridge" "USB 10/100/1000 LAN" "AX88179A"; do
+    wp=$(networksetup -getwebproxy "$iface" 2>/dev/null)
+    if echo "$wp" | grep -q "Enabled: Yes"; then
+      srv=$(echo "$wp" | awk -F': ' '/Server:/{print $2}')
+      prt=$(echo "$wp" | awk -F': ' '/Port:/{print $2}')
+      if [ -n "$srv" ] && [ -n "$prt" ]; then
+        PROXY="http://$srv:$prt"
+        echo "==> 从 macOS 系统代理读到: $PROXY"
+        break
+      fi
+    fi
+  done
+fi
+
+# 兜底3：仍没有就让用户手动输入
+if [ -z "$PROXY" ]; then
+  echo "未自动检测到代理。请打开你的代理软件（Clash 等）查看 HTTP 代理端口，"
+  echo "然后输入代理地址，例如: http://127.0.0.1:7897"
+  printf "代理地址> "
+  read -r PROXY
+fi
 if [ -n "$PROXY" ]; then
   export HTTPS_PROXY="$PROXY"
   export HTTP_PROXY="$PROXY"
   git config http.proxy "$PROXY" || true
   git config https.proxy "$PROXY" || true
-  echo "==> 将使用代理: $PROXY"
+  # 代理对 HTTP/2 支持差，强制 HTTP/1.1 避免 "HTTP2 framing layer" 错误
+  git config http.version HTTP/1.1 || true
+  echo "==> 将使用代理: $PROXY (HTTP/1.1)"
 fi
+
+echo "==> 尝试用 GitHub API 创建仓库（绕过网页，无需打开 github.com）..."
+curl -sS -x "${PROXY:-}" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  -H "Content-Type: application/json" \
+  -d "{\"name\":\"$GH_REPO\",\"private\":false,\"auto_init\":false}" \
+  https://api.github.com/user/repos >/dev/null 2>&1 || true
+echo "    (若仓库已存在会自动忽略)"
 
 echo "==> 配置 git remote 并推送 ..."
 git remote remove origin 2>/dev/null || true

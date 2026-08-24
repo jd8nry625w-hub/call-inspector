@@ -124,7 +124,9 @@ button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
   box-shadow: 0 0 0 3px rgba(245, 78, 0, .12) !important; }
 .stMarkdown label, label { color: var(--ink); font-size: 13px; font-weight: 500; }
 [data-baseweb="tag"] {
-  background: var(--surface-strong); border-radius: 9999px; color: var(--ink); }
+  background: var(--error); color: #fff; border-radius: 9999px; font-weight: 500; }
+[data-baseweb="tag"] svg { fill: #fff; }
+[data-baseweb="tag"] button { color: #fff; }
 .stSlider [role="slider"] { border-color: var(--primary); }
 [data-testid="stProgress"] > div > div { background: var(--primary) !important; }
 
@@ -247,6 +249,38 @@ button:focus-visible, a:focus-visible {
 /* ---------- 区块间距 ---------- */
 .ci-section { margin-top: 28px; }
 [data-testid="stFileUploader"] { max-width: 100%; }
+
+/* ---------- 面包屑导航 ---------- */
+.ci-breadcrumb {
+  font-family: var(--font-sans); font-size: 13px; color: var(--muted);
+  letter-spacing: 0; margin: 2px 0 4px; }
+.ci-breadcrumb .ci-crumb-sep { margin: 0 8px; color: var(--muted-soft); }
+.ci-breadcrumb .ci-crumb-cur { color: var(--ink); font-weight: 600; }
+
+/* ---------- 模块卡片（卡片划分，仅用现有 token，不新增颜色） ---------- */
+.ci-card {
+  background: var(--card); border: 1px solid var(--hairline);
+  border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+.ci-card-title {
+  font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+  color: var(--ink); margin-bottom: 4px; }
+.ci-card-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+/* ---------- 标签页 hover 交互（激活橙色保留） ---------- */
+.ci-tabrow .stButton > button:hover { border-color: var(--ink); }
+
+/* ---------- 上传区橙色拖拽高亮（复用 --primary，不新增颜色） ---------- */
+[data-testid="stFileUploadDropzone"] {
+  border: 1.5px dashed var(--primary) !important;
+  transition: border-color .12s ease, background .12s ease; }
+[data-testid="stFileUploadDropzone"]:hover,
+[data-testid="stFileUploadDropzone"]:focus-within {
+  border-color: var(--primary-active) !important;
+  background: rgba(245, 78, 0, .05) !important; }
+
+/* ---------- 示例模板下载按钮放大（提升权重） ---------- */
+.ci-card [data-testid="stDownloadButton"] button {
+  height: 46px !important; font-size: 15px !important; font-weight: 600 !important; }
 """
 
 HERO = """

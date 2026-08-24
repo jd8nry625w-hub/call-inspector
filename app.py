@@ -284,13 +284,17 @@ def sample_template_bytes():
 
 # ---------------- 页面 ----------------
 
-TABS = ["通话巡检", "话术管理", "巡检规则模板", "历史记录", "回收站", "设置"]
+# 标签页：展示名带图标，状态值保持无 emoji（其它 tab 的 elif 判断依赖无 emoji 的值）
+TAB_LABELS = {"通话巡检": "📞", "话术管理": "📝", "巡检规则模板": "📋",
+              "历史记录": "🕒", "回收站": "🗑️", "设置": "🔧"}
+TABS = list(TAB_LABELS.keys())
 if "_active_tab" not in st.session_state:
     st.session_state["_active_tab"] = "通话巡检"
 _tab_cols = st.columns(len(TABS))
 for _i, _t in enumerate(TABS):
+    _label = "%s %s" % (_t, TAB_LABELS[_t])
     with _tab_cols[_i]:
-        if st.button(_t, key="ci_tab_%d" % _i,
+        if st.button(_label, key="ci_tab_%d" % _i,
                      type="primary" if st.session_state["_active_tab"] == _t else "secondary",
                      use_container_width=True):
             st.session_state["_active_tab"] = _t
@@ -298,63 +302,123 @@ for _i, _t in enumerate(TABS):
 _selected = st.session_state["_active_tab"]
 st.divider()
 
+# 面包屑导航（markdown 模拟）
+_CRUMB_NAME = {"通话巡检": "通话巡检", "话术管理": "话术管理", "巡检规则模板": "巡检规则模板",
+               "历史记录": "历史记录", "回收站": "回收站", "设置": "设置"}
+st.markdown(
+    '<nav class="ci-breadcrumb">AI 通话巡检台'
+    '<span class="ci-crumb-sep">/</span>'
+    '<span class="ci-crumb-cur">%s</span></nav>' % _CRUMB_NAME.get(_selected, _selected),
+    unsafe_allow_html=True)
+
+# 巡检项业务释义（替代原生 tooltip，集中放在折叠面板）
+ISSUE_DEFINITIONS = {
+    "答非所问": "机器人回复与用户问题无关，未正面回应客户诉求。",
+    "机械重复同一话术": "反复播放同一段话术，不因用户反应调整，缺乏灵活性。",
+    "话术流程错误": "未按既定销售/服务流程推进，顺序或环节缺失。",
+    "打断客户": "客户尚未说完即抢话，影响体验与信息收集。",
+    "关键信息未介绍(价格/活动等)": "应介绍的核心信息（如价格、优惠、活动）遗漏。",
+    "产品或价格信息错误": "介绍的产品参数、资费、优惠与实际不符。",
+    "超范围承诺": "做出无法兑现或超出授权的承诺（如保过、免单）。",
+    "客户明确拒绝后仍推销": "客户已明确拒绝/挂意，仍继续推销。",
+    "客户投诉未处理": "客户表达不满/投诉时未致歉、未升级或未解决。",
+    "客户要求转人工未响应": "客户要求转接人工坐席但未满足。",
+    "客户负面情绪未安抚": "客户焦虑/愤怒时缺乏共情与安抚。",
+    "意向误判嫌疑": "模型判定意向等级与原标注不一致，需人工复核。",
+    "其他": "自定义巡检项，按实际业务含义判定。",
+}
+
 cfg = core.load_config()
 
 # ============ 巡检页 ============
 if _selected == "通话巡检":
-    st.markdown(
-        '<div class="ci-eyebrow">工作流 · 通话巡检'
-        '<span class="ci-help" data-tooltip="上传通话数据，按勾选的巡检项自动巡检，定位问题并给出调整建议。\n'
-        '完整流程：1) 上传含 ASR 转写列的 Excel；\n'
-        '2) 确认列映射，勾选巡检项、填写巡检要求与意向规则；\n'
-        '3) 点击「开始 AI 巡检」创建批次；4) 复核问题通话并导出总结。">?</span></div>',
-        unsafe_allow_html=True)
+    cfg = core.load_config()
 
-    # ---- 选择巡检规则模板（必须放在多选框/文本框之前，否则改 session_state 会触发 widget 绑定冲突）----
-    _itpls = cfg.get("issue_templates") or {}
-    _itpl_choice = st.selectbox("选择已保存的巡检规则模板",
-                                ["（不使用）"] + list(_itpls.keys()), key="issue_tpl_choice")
-    _prev = st.session_state.get("_issue_tpl_prev", "（不使用）")
-    if _itpl_choice != _prev:
-        st.session_state["_issue_tpl_prev"] = _itpl_choice
-        if _itpl_choice != "（不使用）":
-            _t = _itpls[_itpl_choice]
-            _all = core.allowed_issue_types(cfg)
-            _valid = [x for x in (_t.get("issue_types") or core.STANDARD_ISSUE_TYPES) if x in _all]
-            st.session_state["selected_issues"] = _valid or list(core.STANDARD_ISSUE_TYPES)
-            st.session_state["req_text"] = _t.get("requirement", "")
-            st.session_state["intent_rules_text"] = _t.get("intent_rules", "")
-        else:
-            st.session_state["selected_issues"] = list(core.STANDARD_ISSUE_TYPES)
-            st.session_state["req_text"] = ""
-            st.session_state["intent_rules_text"] = ""
-        st.rerun()
+    # —— 模块1：巡检规则模板配置 ——
+    with st.container():
+        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-title">巡检规则模板配置</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-desc">选择已保存的巡检规则模板可一键带入巡检项与要求；也可新建模板。</div>', unsafe_allow_html=True)
 
-    # ---- 巡检项（多选标签，含用户自定义项） ----
-    st.markdown(
-        '<div class="ci-eyebrow"><strong>巡检项</strong>'
-        '<span class="ci-eyebrow-note">以下为可选巡检项，勾选即纳入本次巡检；ASR 识别不准仅作备注，不计为问题。</span></div>',
-        unsafe_allow_html=True)
-    _all_issue_types = core.allowed_issue_types(cfg)
-    st.multiselect(
-        "巡检项（可多选，取消勾选即从本次巡检中剔除）",
-        _all_issue_types,
-        default=st.session_state.get("selected_issues", list(core.STANDARD_ISSUE_TYPES)),
-        key="selected_issues")
+        _itpls = cfg.get("issue_templates") or {}
+        _itpl_choice = st.selectbox("选择巡检规则模板", ["（不使用）"] + list(_itpls.keys()), key="issue_tpl_choice")
+        _prev = st.session_state.get("_issue_tpl_prev", "（不使用）")
+        if _itpl_choice != _prev:
+            st.session_state["_issue_tpl_prev"] = _itpl_choice
+            if _itpl_choice != "（不使用）":
+                _t = _itpls[_itpl_choice]
+                _all = core.allowed_issue_types(cfg)
+                _valid = [x for x in (_t.get("issue_types") or core.STANDARD_ISSUE_TYPES) if x in _all]
+                st.session_state["selected_issues"] = _valid or list(core.STANDARD_ISSUE_TYPES)
+                st.session_state["req_text"] = _t.get("requirement", "")
+                st.session_state["intent_rules_text"] = _t.get("intent_rules", "")
+            else:
+                st.session_state["selected_issues"] = list(core.STANDARD_ISSUE_TYPES)
+                st.session_state["req_text"] = ""
+                st.session_state["intent_rules_text"] = ""
+            st.rerun()
 
-    # ---- 自定义「其他」巡检项 ----
-    _selected_now = st.session_state.get("selected_issues", [])
-    if "其他" in _selected_now:
-        st.markdown(
-            "<div style='border:1px solid var(--hairline-strong);border-radius:12px;padding:12px 16px;margin:8px 0;'>"
-            "<div style='font-size:0.85rem;color:var(--muted);margin-bottom:8px;'>"
-            "「其他」支持自定义巡检项，多个用逗号或回车分隔。添加后会成为常驻选项。"
-            "</div>", unsafe_allow_html=True)
-        c1, c2 = st.columns([3, 1])
-        with c1:
-            _custom_input = st.text_input("输入其他巡检项", key="custom_issue_input",
+        _c1, _c2, _c3 = st.columns([2, 1, 1])
+        with _c2:
+            _preview = st.button("预览模板", use_container_width=True, key="btn_preview_tpl")
+        with _c3:
+            if st.button("新建模板", use_container_width=True, key="btn_new_tpl"):
+                st.session_state["_active_tab"] = "巡检规则模板"
+                st.rerun()
+        if _preview and _itpl_choice != "（不使用）":
+            _t = _itpls.get(_itpl_choice, {})
+            with st.expander("模板巡检项预览：%s" % _itpl_choice, expanded=True):
+                _items = _t.get("issue_types") or []
+                if _items:
+                    st.markdown("\n".join("- %s" % x for x in _items))
+                else:
+                    st.caption("（该模板未配置巡检项）")
+                if (_t.get("requirement") or "").strip():
+                    st.markdown("**巡检要求**：%s" % _t["requirement"])
+                if (_t.get("intent_rules") or "").strip():
+                    st.markdown("**意向规则**：%s" % _t["intent_rules"])
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    # —— 模块2：巡检项配置 ——
+    with st.container():
+        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-title">巡检项配置</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-desc">勾选或自定义需要纳入本次巡检的问题类型；点击标签上的 × 即可移除。</div>', unsafe_allow_html=True)
+
+        _b1, _b2 = st.columns([1, 1])
+        with _b1:
+            if st.button("全选", use_container_width=True, key="btn_sel_all"):
+                st.session_state["selected_issues"] = list(core.allowed_issue_types(cfg))
+                st.session_state["_sel_prev"] = list(core.allowed_issue_types(cfg))
+                st.rerun()
+        with _b2:
+            if st.button("清空", use_container_width=True, key="btn_sel_clear"):
+                st.session_state["selected_issues"] = []
+                st.session_state["_sel_prev"] = []
+                st.rerun()
+
+        _all_issue_types = core.allowed_issue_types(cfg)
+
+        def _on_sel_change():
+            # 同步：被移除的自定义巡检项从常驻列表里删除
+            _new = st.session_state.get("selected_issues", [])
+            _custom = cfg.get("custom_issue_types") or []
+            if any(c not in _new for c in _custom):
+                cfg["custom_issue_types"] = [c for c in _custom if c in _new]
+                core.save_config(cfg)
+            st.session_state["_sel_prev"] = list(_new)
+        st.multiselect(
+            "巡检项（可多选，取消勾选即从本次巡检中剔除）",
+            _all_issue_types,
+            default=st.session_state.get("selected_issues", list(core.STANDARD_ISSUE_TYPES)),
+            key="selected_issues", on_change=_on_sel_change)
+
+        # 自定义巡检项：输入 + 添加 → 实时生成红色关闭标签
+        _ci1, _ci2 = st.columns([3, 1])
+        with _ci1:
+            _custom_input = st.text_input("自定义巡检项（多个用逗号或回车分隔）", key="custom_issue_input",
                                           placeholder="例如：用户插队、用户辱骂")
-        with c2:
+        with _ci2:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
             if st.button("添加", key="btn_add_custom_issue", use_container_width=True):
                 _raw = str(_custom_input or "").strip()
@@ -372,6 +436,7 @@ if _selected == "通话巡检":
                         _cur = st.session_state.get("selected_issues", [])
                         _cur = list(dict.fromkeys(_cur + _added))
                         st.session_state["selected_issues"] = _cur
+                        st.session_state["_sel_prev"] = list(_cur)
                         st.session_state.pop("custom_issue_input", None)
                         st.success("已添加：%s" % "、".join(_added))
                         st.rerun()
@@ -379,250 +444,175 @@ if _selected == "通话巡检":
                         st.warning("输入的项已存在或为空。")
                 else:
                     st.warning("请先输入要添加的巡检项。")
-        st.markdown("</div>", unsafe_allow_html=True)
 
-    _up_col, _tpl_col = st.columns([3, 1])
-    with _up_col:
-        uploaded = st.file_uploader("通话数据 Excel（.xlsx / .xls）", type=["xlsx", "xls"],
-                                    key="run_upload")
-    with _tpl_col:
-        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        # 巡检项释义：折叠面板，集中展示全部业务说明（替代原生 tooltip）
+        with st.expander("📖 巡检项释义"):
+            _rows = [{"巡检项": _t, "业务说明": ISSUE_DEFINITIONS.get(_t, "自定义巡检项，按实际业务含义判定。")}
+                     for _t in _all_issue_types]
+            st.table(pd.DataFrame(_rows))
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    # —— 模块3：通话数据 Excel 上传 ——
+    with st.container():
+        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-title">通话数据 Excel 上传</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ci-card-desc">上传包含通话 ASR 转写文本的 Excel，系统将按所选巡检项执行 AI 巡检。</div>', unsafe_allow_html=True)
+
+        # 醒目警告：缺少 ASR 列无法巡检
+        st.warning("⚠️ 文件必须包含 ASR 转写文本列，否则无法巡检！")
+
+        uploaded = st.file_uploader("通话数据 Excel（.xlsx / .xls）", type=["xlsx", "xls"], key="run_upload")
+        st.caption("支持 XLSX / XLS，单文件最大 200MB；将文件拖拽到下方虚线框即可上传。")
+
+        if uploaded is not None:
+            sig = (uploaded.name, uploaded.size)
+            if st.session_state.get("uploaded_sig") != sig:
+                try:
+                    df_new = load_excel(uploaded)
+                    # 校验是否存在 ASR 转写文本列
+                    _has_asr = any(any(k in str(c).lower() for k in
+                                       ["asr", "转译", "转写", "文本", "对话", "内容", "记录"])
+                                  for c in df_new.columns)
+                    if not _has_asr:
+                        st.error("文件校验失败：未检测到 ASR 转写文本列（列名需包含 asr / 转写 / 文本 / 对话 / 记录 等关键词），无法巡检。请检查文件后重试。")
+                        st.session_state.pop("uploaded_sig", None)
+                        st.stop()
+                    st.session_state["uploaded_sig"] = sig
+                    st.session_state["new_df"] = df_new
+                    st.session_state["new_file_name"] = uploaded.name
+                    st.session_state["new_file_size"] = uploaded.size
+                    st.session_state.pop("batch_id", None)
+                except Exception as e:
+                    st.error("Excel 读取失败：%s" % e)
+                    st.session_state.pop("uploaded_sig", None)
+                    st.stop()
+        else:
+            st.session_state.pop("uploaded_sig", None)
+
+        df = st.session_state.get("new_df")
+        if df is not None:
+            _fsize = st.session_state.get("new_file_size", 0)
+            _fsize_kb = _fsize / 1024 if _fsize else 0
+            st.success("已上传：**%s**（约 %.1f KB）" % (st.session_state.get("new_file_name", ""), _fsize_kb))
+            if st.button("移除文件", key="btn_remove_file"):
+                for _k in ["new_df", "uploaded_sig", "batch_id", "new_file_name", "new_file_size"]:
+                    st.session_state.pop(_k, None)
+                st.rerun()
+
+            with st.expander("字段映射", expanded=True):
+                guess_id, guess_text, guess_intent = guess_columns(df)
+                cols = list(df.columns)
+                id_default = guess_id or (cols[0] if cols else "")
+                text_default = guess_text or (cols[-1] if cols else "")
+                m1, m2 = st.columns(2)
+                with m1:
+                    id_col = st.selectbox("通话 ID 列", cols,
+                                          index=cols.index(id_default) if id_default in cols else 0, key="map_id")
+                with m2:
+                    text_col = st.selectbox("ASR 转写文本列", cols,
+                                            index=cols.index(text_default) if text_default in cols else 0, key="map_text")
+                im1, im2 = st.columns([1, 2])
+                with im1:
+                    intent_options = ["（无意向列）"] + cols
+                    intent_sel = st.selectbox("原意向标注列（可选）", intent_options, index=0, key="map_intent")
+                    intent_col = "" if intent_sel == "（无意向列）" else intent_sel
+                with im2:
+                    extra_cols = st.multiselect("附加展示列（可选）", cols, key="map_extra")
+                scripts = core.list_scripts()
+                s1, s2 = st.columns([1, 2])
+                with s1:
+                    script_name = st.selectbox("话术脚本", ["（不使用话术）"] + scripts, key="map_script")
+                with s2:
+                    tpls = cfg.get("requirement_templates") or {}
+                    tpl_choice = st.selectbox("要求模板（含巡检要求+意向规则）", ["（不使用模板）"] + list(tpls.keys()), key="map_reqtpl")
+                    if tpl_choice != "（不使用模板）":
+                        tpl_val = tpls[tpl_choice]
+                        if isinstance(tpl_val, dict):
+                            st.session_state["req_text"] = tpl_val.get("requirement", "")
+                            st.session_state["intent_rules_text"] = tpl_val.get("intent_rules", "")
+                        else:
+                            st.session_state["req_text"] = tpl_val
+                            st.session_state["intent_rules_text"] = ""
+                requirement = st.text_area("巡检要求（自然语言描述要初筛的问题）", height=100, key="req_text")
+                intent_rules = st.text_area("意向规则（可选）", height=100, key="intent_rules_text")
+                # 同步到 session_state，供底部「开始执行巡检」使用
+                st.session_state["_map_id"] = id_col
+                st.session_state["_map_text"] = text_col
+                st.session_state["_map_intent"] = intent_col
+                st.session_state["_map_extra"] = extra_cols
+                st.session_state["_map_script"] = script_name
+                st.session_state["_req"] = requirement
+                st.session_state["_intent_rules"] = intent_rules
+
+        # 下载示例 Excel 模板（放大样式，提升权重）
         st.download_button(
             "下载示例 Excel 模板",
             data=sample_template_bytes(),
             file_name="通话巡检示例模板.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True)
-    st.caption("支持 XLSX / XLS，单文件最大 200MB；文件须包含 ASR 转写文本列，否则无法巡检。")
-    if uploaded is not None:
-        sig = (uploaded.name, uploaded.size)
-        if st.session_state.get("uploaded_sig") != sig:
-            try:
-                df_new = load_excel(uploaded)
-                st.session_state["uploaded_sig"] = sig
-                st.session_state["new_df"] = df_new
-                st.session_state["new_file_name"] = uploaded.name
-                st.session_state.pop("batch_id", None)
-            except Exception as e:
-                st.error("Excel 读取失败：%s" % e)
-                st.stop()
-    else:
-        st.session_state.pop("uploaded_sig", None)
+            use_container_width=True, key="dl_sample")
+        st.markdown('</div>', unsafe_allow_html=True)
 
-    df = st.session_state.get("new_df")
-    if df is not None:
-        with st.expander("数据预览（前 5 行，共 %d 行）" % len(df), expanded=True):
-            st.dataframe(df.head(5), use_container_width=True, hide_index=True)
+    # —— 底部按钮组：重置 + 开始执行巡检 ——
+    _br1, _br2 = st.columns([1, 2])
+    with _br1:
+        if st.button("重置", use_container_width=True, key="btn_reset"):
+            for _k in ["new_df", "uploaded_sig", "batch_id", "req_text", "intent_rules_text",
+                       "selected_issues", "tpl_name", "_issue_tpl_prev", "issue_tpl_choice",
+                       "_sel_prev", "custom_issue_input", "new_file_name", "new_file_size",
+                       "_map_id", "_map_text", "_map_intent", "_map_extra", "_map_script",
+                       "_map_reqtpl", "_req", "_intent_rules"]:
+                st.session_state.pop(_k, None)
+            st.rerun()
+    with _br2:
+        start = st.button("开始执行巡检", type="primary", use_container_width=True, key="btn_start")
 
-        guess_id, guess_text, guess_intent = guess_columns(df)
-        saved_id = cfg.get("id_column") or ""
-        saved_text = cfg.get("text_column") or ""
-        saved_intent = cfg.get("intent_column") or ""
-        cols = list(df.columns)
-        id_default = saved_id if saved_id in cols else (guess_id or (cols[0] if cols else ""))
-        text_default = saved_text if saved_text in cols else (guess_text or (cols[-1] if cols else ""))
-
-        m1, m2 = st.columns(2)
-        with m1:
-            id_col = st.selectbox("通话 ID 列", cols,
-                                  index=cols.index(id_default) if id_default in cols else 0,
-                                  help="用于唯一标识每通通话，导出问题清单时给出")
-        with m2:
-            text_col = st.selectbox("ASR 转写文本列", cols,
-                                    index=cols.index(text_default) if text_default in cols else 0,
-                                    help="包含整通通话 ASR 转写内容的列")
-        im1, im2 = st.columns([1, 2])
-        with im1:
-            intent_options = ["（无意向列）"] + cols
-            intent_default = saved_intent if saved_intent in cols else guess_intent
-            intent_sel = st.selectbox(
-                "原意向标注列（可选）", intent_options,
-                index=intent_options.index(intent_default) if intent_default in intent_options else 0,
-                help="数据里若已有系统标注的意向等级（A/B/C/D 或 高/中/低），选上后会自动与模型判定比对，不一致自动标记「意向误判嫌疑」")
-        intent_col = "" if intent_sel == "（无意向列）" else intent_sel
-        with im2:
-            extra_cols = st.multiselect("附加展示列（可选，会随问题清单一起展示/导出）", cols,
-                                        default=[c for c in (cfg.get("extra_columns") or []) if c in cols])
-
-        scripts = core.list_scripts()
-        s1, s2 = st.columns([1, 2])
-        with s1:
-            script_name = st.selectbox("话术脚本", ["（不使用话术）"] + scripts)
-        with s2:
-            tpls = cfg.get("requirement_templates") or {}
-            tpl_names = list(tpls.keys())
-            tpl_choice = st.selectbox("要求模板（含巡检要求+意向规则）", ["（不使用模板）"] + tpl_names)
-            if tpl_choice != "（不使用模板）":
-                tpl_val = tpls[tpl_choice]
-                if isinstance(tpl_val, dict):
-                    st.session_state["req_text"] = tpl_val.get("requirement", "")
-                    st.session_state["intent_rules_text"] = tpl_val.get("intent_rules", "")
-                else:
-                    st.session_state["req_text"] = tpl_val
-                    st.session_state["intent_rules_text"] = ""
-
-        requirement = st.text_area(
-            "巡检要求（用自然语言描述你要初筛的问题，例如：客户明确拒绝后机器人仍继续推销；机器人未介绍产品价格；出现辱骂/投诉未安抚等）",
-            height=100, key="req_text")
-        intent_rules = st.text_area(
-            "意向规则（可选。例如：A=高意向：主动询问价格/办理方式、明确表达兴趣；B=中意向：愿意继续听但未明确表态；C=低意向：敷衍回应；D=拒绝。注意：\"嗯/哦/知道了\"这类敷衍回应不算 A）",
-            height=100, key="intent_rules_text")
-
-        # ---- 动作行 ----
-        a1, a2, a3 = st.columns([1, 1, 1])
-        with a1:
-            start = st.button("开始 AI 巡检", type="primary",
-                              disabled=not core.has_api_key(cfg),
-                              help=None if core.has_api_key(cfg) else "未配置 API Key，请先到「设置」页配置，或使用离线模式")
-        with a2:
-            show_preview = st.button("预览已选规则")
-        with a3:
-            if st.button("重置", help="清空已选文件、巡检项与要求，重新开始"):
-                for _k in ["new_df", "uploaded_sig", "batch_id", "req_text",
-                           "intent_rules_text", "selected_issues", "tpl_name",
-                           "_issue_tpl_prev", "issue_tpl_choice"]:
-                    st.session_state.pop(_k, None)
-                st.rerun()
-
-        if show_preview:
-            _sel = st.session_state.get("selected_issues", core.STANDARD_ISSUE_TYPES)
-            st.info("本次巡检将启用以下巡检项（%d 项）：%s" % (
-                len(_sel), "、".join(_sel) or "（未选择，将使用全部标准项）"))
-            if str(requirement).strip():
-                st.caption("巡检要求：" + str(requirement).strip()[:300])
-            if str(intent_rules).strip():
-                st.caption("意向规则：" + str(intent_rules).strip()[:300])
-
-        # ---- 保存要求模板（完整巡检规则模板请去「巡检规则模板」页管理）----
-        s1, s2 = st.columns([1, 2])
-        with s1:
-            if st.button("保存当前要求为模板"):
-                _nm = st.session_state.get("tpl_name", "").strip()
-                if not _nm:
-                    _nm = ((str(requirement).strip() or "规则")[:18].replace("\n", " "))
-                cfg.setdefault("requirement_templates", {})
-                cfg["requirement_templates"][_nm] = {
-                    "requirement": str(requirement).strip(),
-                    "intent_rules": str(intent_rules).strip()}
-                core.save_config(cfg)
-                st.success("已保存要求模板：%s" % _nm)
-        with s2:
-            st.text_input("模板名称（留空则自动截取前 18 字）", key="tpl_name")
-
-        if not core.has_api_key(cfg):
-            st.warning("尚未配置 API Key：可先在「设置」页配置实现全自动分析；"
-                       "也可以点下方「仅创建批次（离线模式）」，把导出的批次文件交给外部分析（如 WorkBuddy）后再导回。")
-            start_anyway = st.button("仅创建批次（离线模式）")
+    # 提交前校验 + 执行
+    if start:
+        _sel = st.session_state.get("selected_issues", [])
+        if not _sel:
+            st.warning("请先选择至少一个巡检项，再执行巡检。")
+        elif st.session_state.get("new_df") is None:
+            st.warning("请先上传通话数据 Excel 文件，再执行巡检。")
         else:
-            start_anyway = False
-
-        if start or start_anyway:
-            if not str(requirement).strip() and not str(intent_rules).strip():
-                st.error("巡检要求和意向规则至少填写一项。")
-                st.stop()
-            cfg["id_column"], cfg["text_column"], cfg["extra_columns"] = id_col, text_col, extra_cols
-            cfg["intent_column"] = intent_col
-            core.save_config(cfg)
-            batch = core.create_batch(
-                df, id_col, text_col, extra_cols,
-                str(requirement).strip(),
-                "" if script_name == "（不使用话术）" else script_name,
-                st.session_state.get("new_file_name", ""),
-                intent_col=intent_col, intent_rules=str(intent_rules).strip(),
-                enabled_issue_types=st.session_state.get("selected_issues", core.STANDARD_ISSUE_TYPES))
-            st.session_state["batch_id"] = batch["batch_id"]
-            st.session_state.pop("new_df", None)
-            if start:
-                st.rerun()
+            _df = st.session_state["new_df"]
+            _id = st.session_state.get("_map_id", "")
+            _tx = st.session_state.get("_map_text", "")
+            _inc = st.session_state.get("_map_intent", "")
+            _ex = st.session_state.get("_map_extra", [])
+            _sc = st.session_state.get("_map_script", "（不使用话术）")
+            _rq = st.session_state.get("_req", "")
+            _ir = st.session_state.get("_intent_rules", "")
+            if not _tx:
+                st.warning("请先在「字段映射」中指定 ASR 转写文本列。")
             else:
-                st.success("批次已创建（%s），共 %d 条通话。请使用下方离线模式导出分析。"
-                           % (batch["batch_id"], len(batch["calls"])))
-
-    # ---- 当前批次 ----
-    batch_id = st.session_state.get("batch_id")
-    if batch_id:
-        try:
-            batch = core.load_batch(batch_id)
-        except Exception:
-            st.session_state.pop("batch_id", None)
-            st.stop()
-        st.divider()
-        st.markdown('<div class="ci-eyebrow">结果明细</div>', unsafe_allow_html=True)
-        st.subheader("巡检结果：%s" % batch_id)
-        stats = core.batch_stats(batch)
-
-        if core.has_api_key(cfg) and (stats["pending"] or stats["errors"]):
-            if st.button("%s" % ("开始分析（%d 条）" % (len(stats["pending"]) + len(stats["errors"]))
-                                    if stats["done"] == 0 else
-                                    "继续巡检（剩余 %d 条）" % (len(stats["pending"]) + len(stats["errors"])))):
-                bar = st.progress(0.0, text="准备中…")
-
-                def on_progress(done_n, total_n, cid, ok):
-                    bar.progress(done_n / max(total_n, 1),
-                                 text="已完成 %d/%d　最近：%s（%s）" % (done_n, total_n, cid, "成功" if ok else "失败"))
-
-                core.run_batch(batch_id, cfg, on_progress)
-                st.rerun()
-
-        render_batch(batch, prefix="run",
-                      enabled_issue_types=batch.get("enabled_issue_types"))
-
-        with st.expander("离线模式（无 API Key 时，导出批次交给外部分析，再导回结果）"):
-            b = core.load_batch(batch_id)
-            if core.batch_stats(b)["pending"] or core.batch_stats(b)["errors"]:
-                export = core.build_offline_export(b)
-                st.download_button(
-                    "导出待分析批次 JSON（%d 条）" % len(export["calls"]),
-                    data=json.dumps(export, ensure_ascii=False, indent=2).encode("utf-8"),
-                    file_name="待分析批次_%s.json" % batch_id,
-                    mime="application/json")
-                st.caption("把这个文件交给外部分析（如 WorkBuddy），说「帮我分析这个巡检批次」，拿到结果文件后在下方导入。")
-            imp = st.file_uploader("导入分析结果 JSON", type=["json"],
-                                   key="imp_%s" % batch_id)
-            if imp is not None:
-                try:
-                    result_data = json.loads(imp.read().decode("utf-8"))
-                    if result_data.get("batch_id") != batch_id:
-                        st.warning("结果文件的 batch_id（%s）与当前批次不一致，仍尝试按通话ID匹配导入。"
-                                   % result_data.get("batch_id"))
-                    merged, missed = core.merge_offline_results(batch_id, result_data)
-                    st.success("导入完成：成功 %d 条，未匹配 %d 条。" % (merged, missed))
-                    st.rerun()
-                except Exception as e:
-                    st.error("导入失败：%s" % e)
-    else:
-        summaries = core.list_batches()
-        if summaries:
-            st.divider()
-            _last = summaries[0]
-            if _last["errors"] > 0:
-                _status, _dot = "异常", "err"
-            elif _last["done"] == _last["total"]:
-                _status, _dot = "完成", "ok"
-            else:
-                _status, _dot = "进行中", "warn"
-            _export_id = _last.get("source_file") or _last["batch_id"]
-            _card = (
-                '<div class="ci-recbatch">'
-                '<div class="ci-recbatch-head">'
-                '<span class="ci-recbatch-dot %s"></span>'
-                '<span class="ci-recbatch-time">%s</span>'
-                '<span class="ci-recbatch-status %s">%s</span>'
-                '</div>'
-                '<div class="ci-recbatch-meta">共 %d 条 · 问题 %d 条 · 导出ID '
-                '<span class="ci-recbatch-id">%s</span></div>'
-                '</div>') % (_dot, _last["created_at"][:16], _dot, _status,
-                             _last["total"], _last["issues"], str(_export_id)[:24])
-            st.markdown(_card, unsafe_allow_html=True)
-            _rc1, _rc2 = st.columns(2)
-            with _rc1:
-                if st.button("打开此批次", key="rec_open"):
-                    st.session_state["batch_id"] = _last["batch_id"]
-                    st.rerun()
-            with _rc2:
-                if st.button("在历史记录查看", key="rec_hist"):
+                batch = core.create_batch(
+                    _df, _id, _tx, _ex, str(_rq).strip(),
+                    "" if _sc == "（不使用话术）" else _sc,
+                    st.session_state.get("new_file_name", ""),
+                    intent_col=_inc, intent_rules=str(_ir).strip(),
+                    enabled_issue_types=_sel)
+                st.session_state["batch_id"] = batch["batch_id"]
+                st.session_state.pop("new_df", None)
+                st.success("已创建巡检任务，任务 ID：**%s**（共 %d 条通话）" % (batch["batch_id"], len(batch["calls"])))
+                if core.has_api_key(cfg):
+                    bar = st.progress(0.0, text="准备中…")
+                    def _on_progress(done_n, total_n, cid, ok):
+                        bar.progress(done_n / max(total_n, 1),
+                                     text="已完成 %d/%d　最近：%s（%s）" % (done_n, total_n, cid, "成功" if ok else "失败"))
+                    core.run_batch(batch["batch_id"], cfg, _on_progress)
+                    st.success("巡检完成，可在「历史记录」查看结果。")
+                else:
+                    st.info("未配置 API Key：可在「设置」页配置后重新打开本任务执行；或导出批次用外部工具分析后导回。")
+                if st.button("查看历史记录", key="btn_goto_hist"):
                     st.session_state["_active_tab"] = "历史记录"
                     st.rerun()
+
+    # 当前任务常驻提示（跨 rerun 保留）
+    _bid = st.session_state.get("batch_id")
+    if _bid:
+        st.info("当前巡检任务：**%s**　·　前往「历史记录」标签查看完整结果与问题清单。" % _bid)
+
 
 # ============ 话术管理 ============
 elif _selected == "话术管理":

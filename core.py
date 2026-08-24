@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import requests
 
-APP_DIR = Path.home() / ".call_inspector"
+APP_DIR = Path(os.environ.get("CALL_INSPECTOR_DATA_DIR") or Path.home() / ".call_inspector")
 CONFIG_FILE = APP_DIR / "config.json"
 SCRIPTS_DIR = APP_DIR / "scripts"
 BATCHES_DIR = APP_DIR / "batches"

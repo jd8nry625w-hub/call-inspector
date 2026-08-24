@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """AI 外呼通话巡检工作台
 
-启动：python3 -m streamlit run ~/.call_inspector/app.py --server.port 8530
+启动：python3 -m streamlit run app.py --server.port 8530
+本地 Docker：docker compose up -d
 """
 import io
 import json
@@ -939,7 +940,7 @@ elif _selected == "回收站":
 elif _selected == "设置":
     st.markdown(
         '<div class="ci-eyebrow">管理 · 设置'
-        '<span class="ci-help" data-tooltip="配置 AI 模型服务商、Base URL、模型名称与 API Key；配置与数据均保存在本机 ~/.call_inspector/ 目录。">?</span></div>',
+        f'<span class="ci-help" data-tooltip="配置 AI 模型服务商、Base URL、模型名称与 API Key；配置与数据均保存在本机 {core.APP_DIR}/ 目录。">?</span></div>',
         unsafe_allow_html=True)
 
     with st.container(border=True):
@@ -959,7 +960,7 @@ elif _selected == "设置":
         saved_key = core.get_api_key(cfg)
         api_key = st.text_input("API Key", type="password", value="",
                                 placeholder="（已保存，留空则不修改）" if saved_key else "输入后点击保存",
-                                help="API Key 以混淆形式保存在本机 ~/.call_inspector/config.json，不会上传")
+                                help=f"API Key 以混淆形式保存在本机 {core.APP_DIR}/config.json，不会上传")
         concurrency = st.slider("并发分析数（越大越快，注意接口限流）", 1, 10,
                                 int(cfg.get("concurrency", 5)))
 
@@ -986,4 +987,4 @@ elif _selected == "设置":
                         ok, msg = core.test_connection(base_url.strip(), model.strip(), use_key)
                     (st.success if ok else st.error)(msg)
 
-    st.caption("配置与数据均保存在本机 ~/.call_inspector/ 目录下；删除的话术/批次会移入 ~/.call_inspector/trash/。")
+    st.caption(f"配置与数据均保存在本机 {core.APP_DIR}/ 目录下；删除的话术/批次会移入 {core.APP_DIR}/trash/。")

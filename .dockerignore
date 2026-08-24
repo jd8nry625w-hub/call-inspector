@@ -1,0 +1,22 @@
+# Git
+.git
+.gitignore
+
+# 数据与密钥（永不进入镜像）
+data/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# 日志
+*.log
+__pycache__/
+*.pyc
+
+# 部署脚本（本地用不到）
+deploy.sh
+deploy_github.sh
+
+# macOS
+.DS_Store

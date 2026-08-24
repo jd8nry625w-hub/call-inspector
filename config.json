@@ -5,7 +5,7 @@
   "api_key_b64": "",
   "concurrency": 5,
   "id_column": "通话记录id",
-  "text_column": "通话记录id",
+  "text_column": "对话详情",
   "intent_column": "客户意向",
   "extra_columns": [
     "对话详情"

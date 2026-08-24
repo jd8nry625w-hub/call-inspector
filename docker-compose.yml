@@ -1,0 +1,21 @@
+services:
+  call-inspector:
+    build: .
+    container_name: call-inspector
+    # 关键：只绑定到 127.0.0.1，这样只有本机能访问，不会暴露到公网
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      # API Key 通过环境变量注入，不写入镜像也不提交到仓库
+      - API_KEY=${API_KEY:-}
+      - CALL_INSPECTOR_DATA_DIR=/app/data
+    volumes:
+      # 数据持久化到宿主机 ./data，容器重建不会丢失
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

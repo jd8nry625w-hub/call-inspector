@@ -276,17 +276,22 @@ button:focus-visible, a:focus-visible {
 .ci-breadcrumb .ci-crumb-sep { margin: 0 8px; color: var(--muted-soft); }
 .ci-breadcrumb .ci-crumb-cur { color: var(--ink); font-weight: 600; }
 
-/* ---------- 模块卡片（仅字号层级区分，颜色全用现有 token） ---------- */
-.ci-card {
-  background: var(--card); border: 1px solid var(--hairline);
-  border-radius: 12px; padding: 16px 24px; margin: 8px 0; }
+/* ---------- 模块卡片（Streamlit container border=True 作卡片容器，避免手写 div 产生空 white box） ---------- */
+[data-testid="stVerticalBlockBorderWrapper"] {
+  background: var(--card) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 12px !important;
+  padding: 16px 24px !important;
+  margin: 8px 0 !important; }
+/* 卡片内相邻元素间距：统一 8pt */
+[data-testid="stVerticalBlockBorderWrapper"] > div > [data-testid="stVerticalBlock"] > div {
+  margin-bottom: 8px !important; }
+[data-testid="stVerticalBlockBorderWrapper"] > div > [data-testid="stVerticalBlock"] > div:last-child {
+  margin-bottom: 0 !important; }
 .ci-card-title {
   font-family: var(--font-sans); font-size: var(--fs-subtitle); font-weight: 600;
   color: var(--ink); margin-bottom: 4px; }
 .ci-card-desc { font-size: var(--fs-caption); color: var(--muted); margin-bottom: 8px; }
-.ci-card [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] {
-  margin-bottom: 0 !important; }
-.ci-card p { margin-bottom: 8px; }
 
 /* ---------- 标签页 hover 交互（激活橙色保留） ---------- */
 .ci-tabrow .stButton > button:hover { border-color: var(--ink); }

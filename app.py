@@ -334,8 +334,7 @@ if _selected == "通话巡检":
     cfg = core.load_config()
 
     # —— 模块1：巡检规则模板配置 ——
-    with st.container():
-        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+    with st.container(border=True):
         st.markdown('<div class="ci-card-title">巡检规则模板配置</div>', unsafe_allow_html=True)
         st.markdown('<div class="ci-card-desc">选择已保存的巡检规则模板可一键带入巡检项与要求；也可新建模板。</div>', unsafe_allow_html=True)
 
@@ -376,11 +375,9 @@ if _selected == "通话巡检":
                     st.markdown("**巡检要求**：%s" % _t["requirement"])
                 if (_t.get("intent_rules") or "").strip():
                     st.markdown("**意向规则**：%s" % _t["intent_rules"])
-        st.markdown('</div>', unsafe_allow_html=True)
 
     # —— 模块2：巡检项配置 ——
-    with st.container():
-        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+    with st.container(border=True):
         st.markdown('<div class="ci-card-title">巡检项配置</div>', unsafe_allow_html=True)
         st.markdown('<div class="ci-card-desc">勾选或自定义需要纳入本次巡检的问题类型；点击标签上的 × 即可移除。</div>', unsafe_allow_html=True)
 
@@ -452,8 +449,7 @@ if _selected == "通话巡检":
         st.markdown('</div>', unsafe_allow_html=True)
 
     # —— 模块3：通话数据 Excel 上传 ——
-    with st.container():
-        st.markdown('<div class="ci-card">', unsafe_allow_html=True)
+    with st.container(border=True):
         st.markdown('<div class="ci-card-title">通话数据 Excel 上传</div>', unsafe_allow_html=True)
         st.markdown('<div class="ci-card-desc">上传包含通话 ASR 转写文本的 Excel，系统将按所选巡检项执行 AI 巡检。</div>', unsafe_allow_html=True)
 
@@ -550,7 +546,6 @@ if _selected == "通话巡检":
             file_name="通话巡检示例模板.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True, key="dl_sample")
-        st.markdown('</div>', unsafe_allow_html=True)
 
     # —— 底部按钮组：重置 + 开始执行巡检 ——
     _br1, _br2 = st.columns([1, 2])

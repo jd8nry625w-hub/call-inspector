@@ -10,8 +10,8 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap');
 
 :root {
-  --primary: #d15c2a;
-  --primary-active: #a3441f;
+  --primary: #f54e00;
+  --primary-active: #d04200;
   --ink: #26251e;
   --body: #5a5852;
   --muted: #807d72;
@@ -42,7 +42,7 @@ section.main > .block-container { max-width: 1200px; padding-top: 2.5rem; paddin
 .stMarkdown strong { color: var(--ink); font-weight: 600; }
 .stMarkdown a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--hairline-strong); }
 .stMarkdown a:hover { color: var(--primary); text-decoration-color: var(--primary); }
-::selection { background: rgba(209, 92, 42, .16); }
+::selection { background: rgba(245, 78, 0, .16); }
 footer { visibility: hidden; }
 
 /* ---------- 标题：杂志感紧字距 ---------- */
@@ -58,8 +58,12 @@ h1, h2, h3, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
 /* ---------- 页头 wordmark ---------- */
 .ci-hero { padding: 4px 0 28px; }
 .ci-eyebrow {
-  font-family: var(--font-mono); font-size: 11px; line-height: 1.4;
-  letter-spacing: 0.88px; text-transform: uppercase; color: var(--muted); }
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  letter-spacing: 0.2px; font-weight: 600; color: var(--ink); }
+.ci-eyebrow-note {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+  font-weight: 400; color: var(--muted); margin-left: 12px; }
+.ci-eyebrow strong { color: var(--ink); font-weight: 600; }
 .ci-eyebrow::before {
   content: ""; display: inline-block; width: 8px; height: 8px;
   background: var(--primary); border-radius: 2px; margin-right: 8px; }
@@ -117,7 +121,7 @@ button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
 .stTextInput input:focus, .stTextArea textarea:focus,
 [data-baseweb="select"]:focus-within > div {
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(209, 92, 42, .12) !important; }
+  box-shadow: 0 0 0 3px rgba(245, 78, 0, .12) !important; }
 .stMarkdown label, label { color: var(--ink); font-size: 13px; font-weight: 500; }
 [data-baseweb="tag"] {
   background: var(--surface-strong); border-radius: 9999px; color: var(--ink); }
@@ -168,10 +172,10 @@ button:focus-visible, a:focus-visible {
 /* ---------- 帮助图标（悬浮提示） ---------- */
 .ci-help {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 15px; height: 15px; margin-left: 8px;
+  width: 18px; height: 18px; margin-left: 10px;
   border: 1px solid var(--hairline-strong); border-radius: 9999px;
-  color: var(--muted); font-size: 10px; font-family: var(--font-sans);
-  cursor: help; vertical-align: middle; }
+  color: var(--muted); font-size: 12px; font-family: var(--font-sans);
+  cursor: help; vertical-align: -2px; }
 
 /* ---------- 最近批次卡片 ---------- */
 .ci-recbatch {

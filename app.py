@@ -22,7 +22,7 @@ importlib.reload(theme)
 
 st.set_page_config(
     page_title="AI 通话巡检台",
-    page_icon="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23D15C2A%22/%3E%3Cg%20transform%3D%22translate%284%2C4%29%22%3E%3Cpath%20d%3D%22M22%2016.92v3a2%202%200%200%201-2.18%202%2019.79%2019.79%200%200%201-8.63-3.07%2019.5%2019.5%200%200%201-6-6%2019.79%2019.79%200%200%201-3.07-8.67A2%202%200%200%201%204.11%202h3a2%202%200%200%201%202%201.72c.127.96.361%201.903.7%202.81a2%202%200%200%201-.45%202.11L8.09%209.91a16%2016%200%200%200%206%206l1.27-1.27a2%202%200%200%201%202.11-.45c.907.339%201.85.573%202.81.7A2%202%200%200%201%2022%2016.92z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E",
+    page_icon="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23F54E00%22/%3E%3Cg%20transform%3D%22translate%284%2C4%29%22%3E%3Cpath%20d%3D%22M22%2016.92v3a2%202%200%200%201-2.18%202%2019.79%2019.79%200%200%201-8.63-3.07%2019.5%2019.5%200%200%201-6-6%2019.79%2019.79%200%200%201-3.07-8.67A2%202%200%200%201%204.11%202h3a2%202%200%200%201%202%201.72c.127.96.361%201.903.7%202.81a2%202%200%200%201-.45%202.11L8.09%209.91a16%2016%200%200%200%206%206l1.27-1.27a2%202%200%200%201%202.11-.45c.907.339%201.85.573%202.81.7A2%202%200%200%201%2022%2016.92z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E",
     layout="wide")
 
 # Cursor 设计语言主题（见 theme.py；不想要时删除下面两行即可）
@@ -304,11 +304,11 @@ cfg = core.load_config()
 if _selected == "通话巡检":
     st.markdown(
         '<div class="ci-eyebrow">工作流 · 通话巡检'
-        '<span class="ci-help" title="完整流程：1) 上传含 ASR 转写列的 Excel；'
+        '<span class="ci-help" title="上传通话数据，按勾选的巡检项自动巡检，定位问题并给出调整建议。&#10;'
+        '完整流程：1) 上传含 ASR 转写列的 Excel；'
         '2) 确认列映射，勾选巡检项、填写巡检要求与意向规则；'
         '3) 点击「开始 AI 巡检」创建批次；4) 复核问题通话并导出总结。">?</span></div>',
         unsafe_allow_html=True)
-    st.markdown("上传通话数据，按勾选的巡检项自动巡检，定位问题并给出调整建议。")
 
     # ---- 选择巡检规则模板（必须放在多选框/文本框之前，否则改 session_state 会触发 widget 绑定冲突）----
     _itpls = cfg.get("issue_templates") or {}
@@ -331,8 +331,10 @@ if _selected == "通话巡检":
         st.rerun()
 
     # ---- 巡检项（多选标签，含用户自定义项） ----
-    st.markdown('<div class="ci-eyebrow">巡检项</div>', unsafe_allow_html=True)
-    st.caption("以下为可选巡检项，勾选即纳入本次巡检；ASR 识别不准仅作备注，不计为问题。")
+    st.markdown(
+        '<div class="ci-eyebrow"><strong>巡检项</strong>'
+        '<span class="ci-eyebrow-note">以下为可选巡检项，勾选即纳入本次巡检；ASR 识别不准仅作备注，不计为问题。</span></div>',
+        unsafe_allow_html=True)
     _all_issue_types = core.allowed_issue_types(cfg)
     st.multiselect(
         "巡检项（可多选，取消勾选即从本次巡检中剔除）",
@@ -677,9 +679,9 @@ elif _selected == "话术管理":
 elif _selected == "巡检规则模板":
     st.markdown(
         '<div class="ci-eyebrow">管理 · 巡检规则模板'
-        '<span class="ci-help" title="在这里预先配置常用的巡检规则：选择巡检项（含自定义「其他」项）、填写巡检要求与意向规则，保存后即可在「通话巡检」页一键调用。">?</span></div>',
+        '<span class="ci-help" title="创建并管理可复用的巡检规则模板，包含巡检项、巡检要求与意向规则。&#10;'
+        '在这里预先配置常用的巡检规则：选择巡检项（含自定义「其他」项）、填写巡检要求与意向规则，保存后即可在「通话巡检」页一键调用。">?</span></div>',
         unsafe_allow_html=True)
-    st.markdown("创建并管理可复用的巡检规则模板，包含巡检项、巡检要求与意向规则。")
 
     _tpls = cfg.setdefault("issue_templates", {})
     _tpl_names = list(_tpls.keys())
@@ -840,8 +842,10 @@ elif _selected == "历史记录":
 
 # ============ 回收站 ============
 elif _selected == "回收站":
-    st.markdown('<div class="ci-eyebrow">管理 · 回收站</div>', unsafe_allow_html=True)
-    st.markdown("被删除的话术与批次会先放到这里，支持恢复或永久删除。")
+    st.markdown(
+        '<div class="ci-eyebrow">管理 · 回收站'
+        '<span class="ci-help" title="被删除的话术与批次会先放到这里，支持恢复或永久删除。">?</span></div>',
+        unsafe_allow_html=True)
     _trash_items = core.list_trash()
     if not _trash_items:
         st.info("回收站是空的。")

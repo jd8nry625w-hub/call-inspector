@@ -293,11 +293,6 @@ button:focus-visible, a:focus-visible {
   color: var(--ink); margin-bottom: 4px; }
 .ci-card-desc { font-size: var(--fs-caption); color: var(--muted); margin-bottom: 8px; }
 
-/* ---------- 列表项操作按钮列：与左侧标题/expander 垂直居中对齐 ---------- */
-.ci-action-col {
-  display: flex; align-items: center; justify-content: flex-end;
-  min-height: 40px; }
-
 /* ---------- 标签页 hover 交互（激活橙色保留） ---------- */
 .ci-tabrow .stButton > button:hover { border-color: var(--ink); }
 

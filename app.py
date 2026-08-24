@@ -677,17 +677,15 @@ elif _selected == "话术管理":
             else:
                 _to_del_script = None
                 for _i, _sname in enumerate(existing):
-                    c_name, c_del = st.columns([10, 1])
+                    c_name, c_del = st.columns([10, 1], vertical_alignment="center")
                     with c_name:
                         with st.expander(_sname):
                             _content = core.load_script(_sname)
                             st.caption("共 %d 字" % len(_content))
                             st.text(_content[:3000] + ("\n…（已截断）" if len(_content) > 3000 else ""))
                     with c_del:
-                        st.markdown('<div class="ci-action-col">', unsafe_allow_html=True)
                         if st.button("×", key=f"script_del_{_i}", help="删除话术：%s" % _sname):
                             _to_del_script = _sname
-                        st.markdown('</div>', unsafe_allow_html=True)
                 if _to_del_script:
                     core.trash_script(_to_del_script)
                     st.rerun()
@@ -814,16 +812,14 @@ elif _selected == "巡检规则模板":
                 for _i, _n in enumerate(_tpls):
                     _t = _tpls[_n]
                     _cnt = len(_t.get("issue_types") or [])
-                    c_info, c_del = st.columns([10, 1])
+                    c_info, c_del = st.columns([10, 1], vertical_alignment="center")
                     with c_info:
                         st.markdown("- **%s**：%d 项 · %s" % (
                             _n, _cnt,
                             ("已填要求" if (_t.get("requirement") or "").strip() else "无要求")))
                     with c_del:
-                        st.markdown('<div class="ci-action-col">', unsafe_allow_html=True)
                         if st.button("×", key=f"tpl_del_{_i}", help="删除模板：%s" % _n):
                             _to_delete = _n
-                        st.markdown('</div>', unsafe_allow_html=True)
                 if _to_delete:
                     del _tpls[_to_delete]
                     core.save_config(cfg)
@@ -906,7 +902,7 @@ elif _selected == "回收站":
                     _ts_fmt = datetime.strptime(_ts, "%Y%m%d%H%M%S").strftime("%Y-%m-%d %H:%M:%S")
                 except Exception:
                     _ts_fmt = _ts
-                c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
+                c1, c2, c3, c4 = st.columns([2, 3, 1, 1], vertical_alignment="center")
                 with c1:
                     st.caption(_it["kind"])
                     st.markdown("**%s**" % _it["original_name"])
@@ -914,17 +910,13 @@ elif _selected == "回收站":
                     st.caption("删除时间")
                     st.markdown(_ts_fmt)
                 with c3:
-                    st.markdown('<div class="ci-action-col">', unsafe_allow_html=True)
                     if st.button("恢复", key="trash_restore_%s" % _it["filename"],
                                  use_container_width=True):
                         _restore_file = _it["filename"]
-                    st.markdown('</div>', unsafe_allow_html=True)
                 with c4:
-                    st.markdown('<div class="ci-action-col">', unsafe_allow_html=True)
                     if st.button("×", key="trash_del_%s" % _it["filename"],
                                  help="永久删除", use_container_width=True):
                         _delete_file = _it["filename"]
-                    st.markdown('</div>', unsafe_allow_html=True)
             if _restore_file:
                 if core.restore_trash_item(_restore_file):
                     st.success("已恢复：%s" % _restore_file)

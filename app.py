@@ -304,7 +304,7 @@ cfg = core.load_config()
 if _selected == "通话巡检":
     st.markdown(
         '<div class="ci-eyebrow">工作流 · 通话巡检'
-        '<span class="ci-help" title="上传通话数据，按勾选的巡检项自动巡检，定位问题并给出调整建议。&#10;'
+        '<span class="ci-help" title="上传通话数据，按勾选的巡检项自动巡检，定位问题并给出调整建议。'
         '完整流程：1) 上传含 ASR 转写列的 Excel；'
         '2) 确认列映射，勾选巡检项、填写巡检要求与意向规则；'
         '3) 点击「开始 AI 巡检」创建批次；4) 复核问题通话并导出总结。">?</span></div>',
@@ -679,7 +679,7 @@ elif _selected == "话术管理":
 elif _selected == "巡检规则模板":
     st.markdown(
         '<div class="ci-eyebrow">管理 · 巡检规则模板'
-        '<span class="ci-help" title="创建并管理可复用的巡检规则模板，包含巡检项、巡检要求与意向规则。&#10;'
+        '<span class="ci-help" title="创建并管理可复用的巡检规则模板，包含巡检项、巡检要求与意向规则。'
         '在这里预先配置常用的巡检规则：选择巡检项（含自定义「其他」项）、填写巡检要求与意向规则，保存后即可在「通话巡检」页一键调用。">?</span></div>',
         unsafe_allow_html=True)
 

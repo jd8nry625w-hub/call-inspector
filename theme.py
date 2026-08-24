@@ -169,13 +169,54 @@ button:focus-visible, a:focus-visible {
 .ci-tabrow .stButton { width: 100%; }
 .ci-tabrow .stButton > button { width: 100%; border-radius: 8px; }
 
-/* ---------- 帮助图标（悬浮提示） ---------- */
+/* ---------- 帮助图标（自定义悬浮提示，几乎无延迟） ---------- */
 .ci-help {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; margin-left: 10px;
   border: 1px solid var(--hairline-strong); border-radius: 9999px;
   color: var(--muted); font-size: 12px; font-family: var(--font-sans);
-  cursor: help; vertical-align: -2px; }
+  cursor: help; vertical-align: -2px; position: relative; }
+.ci-help::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  white-space: pre-wrap;
+  text-align: left;
+  max-width: 340px;
+  min-width: 220px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0.12s ease;
+  pointer-events: none;
+  z-index: 1000;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+.ci-help:hover::before {
+  opacity: 1;
+  visibility: visible; }
+.ci-help::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: var(--ink) transparent transparent transparent;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0.12s ease; }
+.ci-help:hover::after {
+  opacity: 1;
+  visibility: visible; }
 
 /* ---------- 最近批次卡片 ---------- */
 .ci-recbatch {

@@ -10,8 +10,8 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap');
 
 :root {
-  --primary: #f54e00;
-  --primary-active: #d04200;
+  --primary: #d15c2a;
+  --primary-active: #a3441f;
   --ink: #26251e;
   --body: #5a5852;
   --muted: #807d72;
@@ -42,7 +42,7 @@ section.main > .block-container { max-width: 1200px; padding-top: 2.5rem; paddin
 .stMarkdown strong { color: var(--ink); font-weight: 600; }
 .stMarkdown a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--hairline-strong); }
 .stMarkdown a:hover { color: var(--primary); text-decoration-color: var(--primary); }
-::selection { background: rgba(245, 78, 0, .16); }
+::selection { background: rgba(209, 92, 42, .16); }
 footer { visibility: hidden; }
 
 /* ---------- 标题：杂志感紧字距 ---------- */
@@ -117,7 +117,7 @@ button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover {
 .stTextInput input:focus, .stTextArea textarea:focus,
 [data-baseweb="select"]:focus-within > div {
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(245, 78, 0, .12) !important; }
+  box-shadow: 0 0 0 3px rgba(209, 92, 42, .12) !important; }
 .stMarkdown label, label { color: var(--ink); font-size: 13px; font-weight: 500; }
 [data-baseweb="tag"] {
   background: var(--surface-strong); border-radius: 9999px; color: var(--ink); }

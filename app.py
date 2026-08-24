@@ -7,6 +7,7 @@ import io
 import json
 import re
 import time
+from datetime import datetime
 
 import pandas as pd
 import streamlit as st
@@ -21,7 +22,7 @@ importlib.reload(theme)
 
 st.set_page_config(
     page_title="AI 通话巡检台",
-    page_icon="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23f54e00'/%3E%3C/svg%3E",
+    page_icon="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23D15C2A%22/%3E%3Cg%20transform%3D%22translate%284%2C4%29%22%3E%3Cpath%20d%3D%22M22%2016.92v3a2%202%200%200%201-2.18%202%2019.79%2019.79%200%200%201-8.63-3.07%2019.5%2019.5%200%200%201-6-6%2019.79%2019.79%200%200%201-3.07-8.67A2%202%200%200%201%204.11%202h3a2%202%200%200%201%202%201.72c.127.96.361%201.903.7%202.81a2%202%200%200%201-.45%202.11L8.09%209.91a16%2016%200%200%200%206%206l1.27-1.27a2%202%200%200%201%202.11-.45c.907.339%201.85.573%202.81.7A2%202%200%200%201%2022%2016.92z%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E",
     layout="wide")
 
 # Cursor 设计语言主题（见 theme.py；不想要时删除下面两行即可）
@@ -283,7 +284,7 @@ def sample_template_bytes():
 
 # ---------------- 页面 ----------------
 
-TABS = ["通话巡检", "话术管理", "巡检规则模板", "历史记录", "设置"]
+TABS = ["通话巡检", "话术管理", "巡检规则模板", "历史记录", "回收站", "设置"]
 if "_active_tab" not in st.session_state:
     st.session_state["_active_tab"] = "通话巡检"
 _tab_cols = st.columns(len(TABS))
@@ -656,13 +657,20 @@ elif _selected == "话术管理":
         if not existing:
             st.info("还没有话术，先在左侧新建一个吧。")
         else:
-            pick = st.selectbox("选择话术", existing, key="script_pick")
-            content = core.load_script(pick)
-            st.caption("共 %d 字" % len(content))
-            with st.expander("查看内容", expanded=True):
-                st.text(content[:3000] + ("\n…（已截断）" if len(content) > 3000 else ""))
-            if st.button("移入回收区", key="script_del"):
-                core.trash_script(pick)
+            _to_del_script = None
+            for _i, _sname in enumerate(existing):
+                c_name, c_del = st.columns([10, 1])
+                with c_name:
+                    with st.expander(_sname):
+                        _content = core.load_script(_sname)
+                        st.caption("共 %d 字" % len(_content))
+                        st.text(_content[:3000] + ("\n…（已截断）" if len(_content) > 3000 else ""))
+                with c_del:
+                    st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
+                    if st.button("×", key=f"script_del_{_i}", help="删除话术：%s" % _sname):
+                        _to_del_script = _sname
+            if _to_del_script:
+                core.trash_script(_to_del_script)
                 st.rerun()
 
 # ============ 巡检规则模板 ============
@@ -829,6 +837,57 @@ elif _selected == "历史记录":
                 st.rerun()
         except Exception as e:
             st.error("批次读取失败：%s" % e)
+
+# ============ 回收站 ============
+elif _selected == "回收站":
+    st.markdown('<div class="ci-eyebrow">管理 · 回收站</div>', unsafe_allow_html=True)
+    st.markdown("被删除的话术与批次会先放到这里，支持恢复或永久删除。")
+    _trash_items = core.list_trash()
+    if not _trash_items:
+        st.info("回收站是空的。")
+    else:
+        _restore_file = None
+        _delete_file = None
+        for _it in _trash_items:
+            _ts = _it["deleted_at"]
+            try:
+                _ts_fmt = datetime.strptime(_ts, "%Y%m%d%H%M%S").strftime("%Y-%m-%d %H:%M:%S")
+            except Exception:
+                _ts_fmt = _ts
+            c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
+            with c1:
+                st.caption(_it["kind"])
+                st.markdown("**%s**" % _it["original_name"])
+            with c2:
+                st.caption("删除时间")
+                st.markdown(_ts_fmt)
+            with c3:
+                st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+                if st.button("恢复", key="trash_restore_%s" % _it["filename"],
+                             use_container_width=True):
+                    _restore_file = _it["filename"]
+            with c4:
+                st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+                if st.button("×", key="trash_del_%s" % _it["filename"],
+                             help="永久删除", use_container_width=True):
+                    _delete_file = _it["filename"]
+        if _restore_file:
+            if core.restore_trash_item(_restore_file):
+                st.success("已恢复：%s" % _restore_file)
+            else:
+                st.error("恢复失败")
+            st.rerun()
+        if _delete_file:
+            if core.delete_trash_item(_delete_file):
+                st.success("已永久删除")
+            else:
+                st.error("删除失败")
+            st.rerun()
+        st.divider()
+        if st.button("清空回收站", type="secondary"):
+            core.clear_trash()
+            st.success("回收站已清空")
+            st.rerun()
 
 # ============ 设置 ============
 elif _selected == "设置":

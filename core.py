@@ -351,6 +351,81 @@ def list_batches():
     return summaries
 
 
+# ---------------- 回收站 ----------------
+
+def list_trash():
+    """返回回收站条目，按删除时间倒序。"""
+    ensure_dirs()
+    items = []
+    for p in TRASH_DIR.glob("*"):
+        if not p.is_file():
+            continue
+        name = p.name
+        kind = "其他"
+        deleted_at = ""
+        original_name = name
+        if name.startswith("script-"):
+            kind = "话术"
+            parts = name.split("-", 2)
+            if len(parts) == 3:
+                deleted_at = parts[1]
+                original_name = parts[2]
+        elif name.startswith("batch-"):
+            kind = "批次"
+            parts = name.split("-", 2)
+            if len(parts) == 3:
+                deleted_at = parts[1]
+                original_name = parts[2]
+        items.append({
+            "path": str(p),
+            "filename": name,
+            "kind": kind,
+            "original_name": original_name,
+            "deleted_at": deleted_at,
+        })
+    items.sort(key=lambda x: x["deleted_at"], reverse=True)
+    return items
+
+
+def restore_trash_item(filename):
+    """从回收站恢复话术或批次。"""
+    ensure_dirs()
+    src = TRASH_DIR / filename
+    if not src.exists():
+        return False
+    parts = filename.split("-", 2)
+    if len(parts) != 3:
+        return False
+    prefix, _ts, rest = parts
+    if prefix == "script":
+        dst = SCRIPTS_DIR / rest
+    elif prefix == "batch":
+        dst = BATCHES_DIR / rest
+    else:
+        return False
+    if dst.exists():
+        dst.unlink()
+    src.rename(dst)
+    return True
+
+
+def delete_trash_item(filename):
+    """永久删除回收站中的条目。"""
+    src = TRASH_DIR / filename
+    if src.exists():
+        src.unlink()
+        return True
+    return False
+
+
+def clear_trash():
+    """清空回收站。"""
+    ensure_dirs()
+    for p in TRASH_DIR.glob("*"):
+        if p.is_file():
+            p.unlink()
+
+
 def create_batch(df, id_col, text_col, extra_cols, requirement, script_name, source_file,
                  intent_col="", intent_rules="", enabled_issue_types=None):
     calls = []

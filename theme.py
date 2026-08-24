@@ -56,7 +56,7 @@ h1, h2, h3, .stMarkdown h1, .stMarkdown h2, .stMarkdown h3 {
 .stCaption, [data-testid="stCaptionContainer"], small { color: var(--muted); font-size: 13px; }
 
 /* ---------- 页头 wordmark ---------- */
-.ci-hero { padding: 4px 0 28px; }
+.ci-hero { padding: 4px 0 12px; }
 .ci-eyebrow {
   font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
   letter-spacing: 0.2px; font-weight: 600; color: var(--ink); }
@@ -253,18 +253,27 @@ button:focus-visible, a:focus-visible {
 /* ---------- 面包屑导航 ---------- */
 .ci-breadcrumb {
   font-family: var(--font-sans); font-size: 13px; color: var(--muted);
-  letter-spacing: 0; margin: 2px 0 4px; }
+  letter-spacing: 0; margin: 0 0 4px; }
+/* 压缩标签栏与面包屑之间的空白 */
+[data-testid="stTabs"],
+.ci-tabrow + [data-testid="stHorizontalBlock"],
+.ci-breadcrumb + div { margin-top: 0 !important; }
+[data-testid="stButton"] { margin-bottom: 0 !important; }
 .ci-breadcrumb .ci-crumb-sep { margin: 0 8px; color: var(--muted-soft); }
 .ci-breadcrumb .ci-crumb-cur { color: var(--ink); font-weight: 600; }
 
 /* ---------- 模块卡片（卡片划分，仅用现有 token，不新增颜色） ---------- */
 .ci-card {
   background: var(--card); border: 1px solid var(--hairline);
-  border-radius: 12px; padding: 20px 22px; margin: 16px 0; }
+  border-radius: 12px; padding: 16px 18px; margin: 10px 0; }
 .ci-card-title {
   font-family: var(--font-sans); font-size: 16px; font-weight: 600;
-  color: var(--ink); margin-bottom: 4px; }
-.ci-card-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  color: var(--ink); margin-bottom: 3px; }
+.ci-card-desc { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+/* 压缩卡片内部 Streamlit 原生元素产生的多余空白 */
+.ci-card [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] {
+  margin-bottom: 0 !important; }
+.ci-card p { margin-bottom: 0.25rem; }
 
 /* ---------- 标签页 hover 交互（激活橙色保留） ---------- */
 .ci-tabrow .stButton > button:hover { border-color: var(--ink); }

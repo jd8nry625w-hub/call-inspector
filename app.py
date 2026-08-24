@@ -300,9 +300,8 @@ for _i, _t in enumerate(TABS):
             st.session_state["_active_tab"] = _t
             st.rerun()
 _selected = st.session_state["_active_tab"]
-st.divider()
 
-# 面包屑导航（markdown 模拟）
+# 面包屑导航（markdown 模拟，轻分割线由 CSS 控制，避免 st.divider 大间距）
 _CRUMB_NAME = {"通话巡检": "通话巡检", "话术管理": "话术管理", "巡检规则模板": "巡检规则模板",
                "历史记录": "历史记录", "回收站": "回收站", "设置": "设置"}
 st.markdown(
@@ -603,12 +602,26 @@ if _selected == "通话巡检":
                     core.run_batch(batch["batch_id"], cfg, _on_progress)
                     st.success("巡检完成，可在「历史记录」查看结果。")
                 else:
+                    # 离线模式：给出导出按钮，可直接下载待分析批次 JSON
                     st.info("未配置 API Key：可在「设置」页配置后重新打开本任务执行；或导出批次用外部工具分析后导回。")
-                if st.button("查看历史记录", key="btn_goto_hist"):
-                    st.session_state["_active_tab"] = "历史记录"
-                    st.rerun()
+                    try:
+                        _export_batch = core.load_batch(batch["batch_id"])
+                        _export_data = core.build_offline_export(_export_batch)
+                        st.download_button(
+                            "导出待分析批次 JSON",
+                            data=json.dumps(_export_data, ensure_ascii=False, indent=2).encode("utf-8"),
+                            file_name="待分析批次_%s.json" % batch["batch_id"],
+                            mime="application/json",
+                            key="btn_export_offline")
+                    except Exception as _e:
+                        st.caption("导出准备失败：%s" % _e)
+                _h1, _h2 = st.columns([1, 2])
+                with _h1:
+                    if st.button("查看历史记录", key="btn_goto_hist"):
+                        st.session_state["_active_tab"] = "历史记录"
+                        st.rerun()
 
-    # 当前任务常驻提示（跨 rerun 保留）
+    # 当前任务常驻提示（跨 rerun 保留），与上方成功提示合并显示避免重复留白
     _bid = st.session_state.get("batch_id")
     if _bid:
         st.info("当前巡检任务：**%s**　·　前往「历史记录」标签查看完整结果与问题清单。" % _bid)

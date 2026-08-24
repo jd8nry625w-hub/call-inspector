@@ -625,6 +625,20 @@ if _selected == "通话巡检":
     _bid = st.session_state.get("batch_id")
     if _bid:
         st.info("当前巡检任务：**%s**　·　前往「历史记录」标签查看完整结果与问题清单。" % _bid)
+        with st.expander("📥 导入已分析好的巡检结果（JSON）", expanded=False):
+            st.caption("把在外部（如 WorkBuddy）分析好的结果文件上传回来，系统会按通话 ID 自动合并到当前批次。")
+            _imp = st.file_uploader("选择分析结果 JSON", type=["json"], key="run_import_%s" % _bid)
+            if _imp is not None:
+                try:
+                    _result_data = json.loads(_imp.read().decode("utf-8"))
+                    if _result_data.get("batch_id") and _result_data.get("batch_id") != _bid:
+                        st.warning("结果文件的 batch_id（%s）与当前批次（%s）不一致，仍会按通话 ID 尝试匹配导入。"
+                                   % (_result_data.get("batch_id"), _bid))
+                    _merged, _missed = core.merge_offline_results(_bid, _result_data)
+                    st.success("导入完成：成功合并 %d 条，未匹配 %d 条。" % (_merged, _missed))
+                    st.rerun()
+                except Exception as _e:
+                    st.error("导入失败：%s" % _e)
 
 
 # ============ 话术管理 ============
@@ -840,6 +854,23 @@ elif _selected == "历史记录":
                 if st.session_state.get("batch_id") == picked["batch_id"]:
                     st.session_state.pop("batch_id", None)
                 st.rerun()
+
+            # ---- 导入外部分析结果（离线模式：导出批次 → 外部分析 → 导回） ----
+            with st.expander("📥 导入已分析好的巡检结果（JSON）", expanded=False):
+                st.caption("把在外部（如 WorkBuddy）分析好的结果文件上传回来，系统会按通话 ID 自动合并到当前批次。")
+                _imp = st.file_uploader("选择分析结果 JSON", type=["json"],
+                                        key="hist_import_%s" % picked["batch_id"])
+                if _imp is not None:
+                    try:
+                        _result_data = json.loads(_imp.read().decode("utf-8"))
+                        if _result_data.get("batch_id") and _result_data.get("batch_id") != picked["batch_id"]:
+                            st.warning("结果文件的 batch_id（%s）与当前批次（%s）不一致，仍会按通话 ID 尝试匹配导入。"
+                                       % (_result_data.get("batch_id"), picked["batch_id"]))
+                        _merged, _missed = core.merge_offline_results(picked["batch_id"], _result_data)
+                        st.success("导入完成：成功合并 %d 条，未匹配 %d 条。" % (_merged, _missed))
+                        st.rerun()
+                    except Exception as _e:
+                        st.error("导入失败：%s" % _e)
         except Exception as e:
             st.error("批次读取失败：%s" % e)
 

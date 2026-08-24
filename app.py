@@ -284,17 +284,14 @@ def sample_template_bytes():
 
 # ---------------- 页面 ----------------
 
-# 标签页：展示名带图标，状态值保持无 emoji（其它 tab 的 elif 判断依赖无 emoji 的值）
-TAB_LABELS = {"通话巡检": "📞", "话术管理": "📝", "巡检规则模板": "📋",
-              "历史记录": "🕒", "回收站": "🗑️", "设置": "🔧"}
-TABS = list(TAB_LABELS.keys())
+# 标签页：无 emoji，状态值保持纯文字（其它 tab 的 elif 判断依赖无 emoji 的值）
+TABS = ["通话巡检", "话术管理", "巡检规则模板", "历史记录", "回收站", "设置"]
 if "_active_tab" not in st.session_state:
     st.session_state["_active_tab"] = "通话巡检"
 _tab_cols = st.columns(len(TABS))
 for _i, _t in enumerate(TABS):
-    _label = "%s %s" % (_t, TAB_LABELS[_t])
     with _tab_cols[_i]:
-        if st.button(_label, key="ci_tab_%d" % _i,
+        if st.button(_t, key="ci_tab_%d" % _i,
                      type="primary" if st.session_state["_active_tab"] == _t else "secondary",
                      use_container_width=True):
             st.session_state["_active_tab"] = _t
@@ -442,7 +439,7 @@ if _selected == "通话巡检":
                     st.warning("请先输入要添加的巡检项。")
 
         # 巡检项释义：折叠面板，集中展示全部业务说明（替代原生 tooltip）
-        with st.expander("📖 巡检项释义"):
+        with st.expander("巡检项释义"):
             _rows = [{"巡检项": _t, "业务说明": ISSUE_DEFINITIONS.get(_t, "自定义巡检项，按实际业务含义判定。")}
                      for _t in _all_issue_types]
             st.table(pd.DataFrame(_rows))
@@ -454,7 +451,7 @@ if _selected == "通话巡检":
         st.markdown('<div class="ci-card-desc">上传包含通话 ASR 转写文本的 Excel，系统将按所选巡检项执行 AI 巡检。</div>', unsafe_allow_html=True)
 
         # 醒目警告：缺少 ASR 列无法巡检
-        st.warning("⚠️ 文件必须包含 ASR 转写文本列，否则无法巡检！")
+        st.warning("文件必须包含 ASR 转写文本列，否则无法巡检！")
 
         uploaded = st.file_uploader("通话数据 Excel（.xlsx / .xls）", type=["xlsx", "xls"], key="run_upload")
         st.caption("支持 XLSX / XLS，单文件最大 200MB；将文件拖拽到下方虚线框即可上传。")
@@ -620,7 +617,7 @@ if _selected == "通话巡检":
     _bid = st.session_state.get("batch_id")
     if _bid:
         st.info("当前巡检任务：**%s**　·　前往「历史记录」标签查看完整结果与问题清单。" % _bid)
-        with st.expander("📥 导入已分析好的巡检结果（JSON）", expanded=False):
+        with st.expander("导入已分析好的巡检结果（JSON）", expanded=False):
             st.caption("把在外部（如 WorkBuddy）分析好的结果文件上传回来，系统会按通话 ID 自动合并到当前批次。")
             _imp = st.file_uploader("选择分析结果 JSON", type=["json"], key="run_import_%s" % _bid)
             if _imp is not None:
@@ -638,54 +635,61 @@ if _selected == "通话巡检":
 
 # ============ 话术管理 ============
 elif _selected == "话术管理":
+    st.markdown(
+        '<div class="ci-eyebrow">管理 · 话术管理'
+        '<span class="ci-help" data-tooltip="新建或导入话术脚本，供「通话巡检」页勾选使用；被删除的话术会进入「回收站」。">?</span></div>',
+        unsafe_allow_html=True)
+
     left, right = st.columns(2)
     with left:
-        st.subheader("新建话术")
-        sname = st.text_input("话术名称（如：白酒-首次触达-v2）", key="script_name")
-        src = st.radio("来源", ["上传 Excel / TXT", "直接粘贴文本"], key="script_src")
-        script_text_new = ""
-        if src == "上传 Excel / TXT":
-            f = st.file_uploader("话术文件", type=["xlsx", "xls", "txt", "md", "csv"],
-                                 key="script_file")
-            if f is not None:
-                try:
-                    script_text_new = core.excel_to_text(f)
-                    with st.expander("解析结果预览"):
-                        st.text(script_text_new[:2000])
-                except Exception as e:
-                    st.error("解析失败：%s" % e)
-        else:
-            script_text_new = st.text_area("话术内容", height=260, key="script_paste")
-        if st.button("保存话术", type="primary"):
-            if not sname.strip():
-                st.error("请填写话术名称。")
-            elif not script_text_new.strip():
-                st.error("话术内容为空。")
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">新建话术</div>', unsafe_allow_html=True)
+            sname = st.text_input("话术名称（如：白酒-首次触达-v2）", key="script_name")
+            src = st.radio("来源", ["上传 Excel / TXT", "直接粘贴文本"], key="script_src")
+            script_text_new = ""
+            if src == "上传 Excel / TXT":
+                f = st.file_uploader("话术文件", type=["xlsx", "xls", "txt", "md", "csv"],
+                                     key="script_file")
+                if f is not None:
+                    try:
+                        script_text_new = core.excel_to_text(f)
+                        with st.expander("解析结果预览"):
+                            st.text(script_text_new[:2000])
+                    except Exception as e:
+                        st.error("解析失败：%s" % e)
             else:
-                saved_name = core.save_script(sname, script_text_new)
-                st.success("已保存话术：%s" % saved_name)
-                st.rerun()
+                script_text_new = st.text_area("话术内容", height=260, key="script_paste")
+            if st.button("保存话术", type="primary", use_container_width=True):
+                if not sname.strip():
+                    st.error("请填写话术名称。")
+                elif not script_text_new.strip():
+                    st.error("话术内容为空。")
+                else:
+                    saved_name = core.save_script(sname, script_text_new)
+                    st.success("已保存话术：%s" % saved_name)
+                    st.rerun()
     with right:
-        st.subheader("已有话术")
-        existing = core.list_scripts()
-        if not existing:
-            st.info("还没有话术，先在左侧新建一个吧。")
-        else:
-            _to_del_script = None
-            for _i, _sname in enumerate(existing):
-                c_name, c_del = st.columns([10, 1])
-                with c_name:
-                    with st.expander(_sname):
-                        _content = core.load_script(_sname)
-                        st.caption("共 %d 字" % len(_content))
-                        st.text(_content[:3000] + ("\n…（已截断）" if len(_content) > 3000 else ""))
-                with c_del:
-                    st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
-                    if st.button("×", key=f"script_del_{_i}", help="删除话术：%s" % _sname):
-                        _to_del_script = _sname
-            if _to_del_script:
-                core.trash_script(_to_del_script)
-                st.rerun()
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">已有话术</div>', unsafe_allow_html=True)
+            existing = core.list_scripts()
+            if not existing:
+                st.info("还没有话术，先在左侧新建一个吧。")
+            else:
+                _to_del_script = None
+                for _i, _sname in enumerate(existing):
+                    c_name, c_del = st.columns([10, 1])
+                    with c_name:
+                        with st.expander(_sname):
+                            _content = core.load_script(_sname)
+                            st.caption("共 %d 字" % len(_content))
+                            st.text(_content[:3000] + ("\n…（已截断）" if len(_content) > 3000 else ""))
+                    with c_del:
+                        st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
+                        if st.button("×", key=f"script_del_{_i}", help="删除话术：%s" % _sname):
+                            _to_del_script = _sname
+                if _to_del_script:
+                    core.trash_script(_to_del_script)
+                    st.rerun()
 
 # ============ 巡检规则模板 ============
 elif _selected == "巡检规则模板":
@@ -715,131 +719,141 @@ elif _selected == "巡检规则模板":
             st.session_state["tpl_intent"] = _t.get("intent_rules", "")
         st.rerun()
 
-    left, right = st.columns([1, 1])
+    left, right = st.columns(2)
     with left:
-        st.subheader("模板内容")
-        st.text_input("模板名称", key="tpl_name_input")
-        st.multiselect(
-            "巡检项",
-            core.allowed_issue_types(cfg),
-            key="tpl_issues")
-        # 自定义「其他」项
-        _tpl_sel = st.session_state.get("tpl_issues", [])
-        if "其他" in _tpl_sel:
-            st.markdown(
-                "<div style='border:1px solid var(--hairline-strong);border-radius:12px;padding:12px 16px;margin:8px 0;'>"
-                "<div style='font-size:0.85rem;color:var(--muted);margin-bottom:8px;'>"
-                "「其他」支持自定义巡检项，多个用逗号或回车分隔。添加后会成为常驻选项。"
-                "</div>", unsafe_allow_html=True)
-            c1, c2 = st.columns([3, 1])
-            with c1:
-                _tpl_custom_input = st.text_input("输入其他巡检项", key="tpl_custom_issue_input",
-                                                  placeholder="例如：用户插队、用户辱骂")
-            with c2:
-                st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-                if st.button("添加", key="tpl_btn_add_custom_issue", use_container_width=True):
-                    _raw = str(_tpl_custom_input or "").strip()
-                    if _raw:
-                        _new_items = [x.strip() for x in re.split(r"[,，、;；/\n]", _raw) if x.strip()]
-                        _custom = cfg.get("custom_issue_types") or []
-                        _added = []
-                        for _it in _new_items:
-                            if _it not in _custom and _it not in core.STANDARD_ISSUE_TYPES:
-                                _custom.append(_it)
-                                _added.append(_it)
-                        if _added:
-                            cfg["custom_issue_types"] = _custom
-                            core.save_config(cfg)
-                            _cur = st.session_state.get("tpl_issues", [])
-                            _cur = list(dict.fromkeys(_cur + _added))
-                            st.session_state["tpl_issues"] = _cur
-                            st.session_state.pop("tpl_custom_issue_input", None)
-                            st.success("已添加：%s" % "、".join(_added))
-                            st.rerun()
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">模板内容</div>', unsafe_allow_html=True)
+            st.text_input("模板名称", key="tpl_name_input")
+            st.multiselect(
+                "巡检项",
+                core.allowed_issue_types(cfg),
+                key="tpl_issues")
+            # 自定义「其他」项
+            _tpl_sel = st.session_state.get("tpl_issues", [])
+            if "其他" in _tpl_sel:
+                st.markdown(
+                    "<div style='border:1px solid var(--hairline-strong);border-radius:12px;padding:12px 16px;margin:8px 0;'>"
+                    "<div style='font-size:0.85rem;color:var(--muted);margin-bottom:8px;'>"
+                    "「其他」支持自定义巡检项，多个用逗号或回车分隔。添加后会成为常驻选项。"
+                    "</div>", unsafe_allow_html=True)
+                c1, c2 = st.columns([3, 1])
+                with c1:
+                    _tpl_custom_input = st.text_input("输入其他巡检项", key="tpl_custom_issue_input",
+                                                      placeholder="例如：用户插队、用户辱骂")
+                with c2:
+                    st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+                    if st.button("添加", key="tpl_btn_add_custom_issue", use_container_width=True):
+                        _raw = str(_tpl_custom_input or "").strip()
+                        if _raw:
+                            _new_items = [x.strip() for x in re.split(r"[,，、;；/\n]", _raw) if x.strip()]
+                            _custom = cfg.get("custom_issue_types") or []
+                            _added = []
+                            for _it in _new_items:
+                                if _it not in _custom and _it not in core.STANDARD_ISSUE_TYPES:
+                                    _custom.append(_it)
+                                    _added.append(_it)
+                            if _added:
+                                cfg["custom_issue_types"] = _custom
+                                core.save_config(cfg)
+                                _cur = st.session_state.get("tpl_issues", [])
+                                _cur = list(dict.fromkeys(_cur + _added))
+                                st.session_state["tpl_issues"] = _cur
+                                st.session_state.pop("tpl_custom_issue_input", None)
+                                st.success("已添加：%s" % "、".join(_added))
+                                st.rerun()
+                            else:
+                                st.warning("输入的项已存在或为空。")
                         else:
-                            st.warning("输入的项已存在或为空。")
-                    else:
-                        st.warning("请先输入要添加的巡检项。")
-            st.markdown("</div>", unsafe_allow_html=True)
+                            st.warning("请先输入要添加的巡检项。")
+                st.markdown("</div>", unsafe_allow_html=True)
 
-        st.text_area("巡检要求", height=120, key="tpl_req")
-        st.text_area("意向规则", height=120, key="tpl_intent")
+            st.text_area("巡检要求", height=120, key="tpl_req")
+            st.text_area("意向规则", height=120, key="tpl_intent")
 
     with right:
-        st.subheader("操作")
-        if st.button("保存模板", type="primary", use_container_width=True):
-            _name = st.session_state.get("tpl_name_input", "").strip()
-            if not _name or _name == "（新建模板）":
-                st.error("请填写模板名称。")
-            else:
-                _old_name = None if _tpl_pick == "（新建模板）" else _tpl_pick
-                if _old_name and _old_name != _name and _old_name in _tpls:
-                    del _tpls[_old_name]
-                _tpls[_name] = {
-                    "issue_types": st.session_state.get("tpl_issues", list(core.STANDARD_ISSUE_TYPES)),
-                    "requirement": st.session_state.get("tpl_req", ""),
-                    "intent_rules": st.session_state.get("tpl_intent", "")
-                }
-                core.save_config(cfg)
-                st.success("已保存模板：%s" % _name)
-                if _old_name != _name:
-                    st.session_state.pop("tpl_pick", None)
-                    st.session_state.pop("_tpl_pick_prev", None)
-                st.rerun()
-
-        if _tpl_pick != "（新建模板）":
-            if st.button("删除模板", use_container_width=True):
-                if _tpl_pick in _tpls:
-                    del _tpls[_tpl_pick]
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">操作</div>', unsafe_allow_html=True)
+            if st.button("保存模板", type="primary", use_container_width=True):
+                _name = st.session_state.get("tpl_name_input", "").strip()
+                if not _name or _name == "（新建模板）":
+                    st.error("请填写模板名称。")
+                else:
+                    _old_name = None if _tpl_pick == "（新建模板）" else _tpl_pick
+                    if _old_name and _old_name != _name and _old_name in _tpls:
+                        del _tpls[_old_name]
+                    _tpls[_name] = {
+                        "issue_types": st.session_state.get("tpl_issues", list(core.STANDARD_ISSUE_TYPES)),
+                        "requirement": st.session_state.get("tpl_req", ""),
+                        "intent_rules": st.session_state.get("tpl_intent", "")
+                    }
                     core.save_config(cfg)
-                st.session_state.pop("tpl_pick", None)
-                st.session_state.pop("_tpl_pick_prev", None)
-                st.session_state.pop("tpl_name_input", None)
-                st.session_state.pop("tpl_issues", None)
-                st.session_state.pop("tpl_req", None)
-                st.session_state.pop("tpl_intent", None)
-                st.rerun()
+                    st.success("已保存模板：%s" % _name)
+                    if _old_name != _name:
+                        st.session_state.pop("tpl_pick", None)
+                        st.session_state.pop("_tpl_pick_prev", None)
+                    st.rerun()
 
-        st.divider()
-        st.caption("已有模板（%d 个）" % len(_tpls))
-        if _tpls:
-            _to_delete = None
-            for _i, _n in enumerate(_tpls):
-                _t = _tpls[_n]
-                _cnt = len(_t.get("issue_types") or [])
-                c_info, c_del = st.columns([10, 1])
-                with c_info:
-                    st.markdown("- **%s**：%d 项 · %s" % (
-                        _n, _cnt,
-                        ("已填要求" if (_t.get("requirement") or "").strip() else "无要求")))
-                with c_del:
-                    if st.button("×", key=f"tpl_del_{_i}", help="删除模板：%s" % _n):
-                        _to_delete = _n
-            if _to_delete:
-                del _tpls[_to_delete]
-                core.save_config(cfg)
-                if st.session_state.get("tpl_pick") == _to_delete:
+            if _tpl_pick != "（新建模板）":
+                if st.button("删除模板", use_container_width=True):
+                    if _tpl_pick in _tpls:
+                        del _tpls[_tpl_pick]
+                        core.save_config(cfg)
                     st.session_state.pop("tpl_pick", None)
                     st.session_state.pop("_tpl_pick_prev", None)
                     st.session_state.pop("tpl_name_input", None)
                     st.session_state.pop("tpl_issues", None)
                     st.session_state.pop("tpl_req", None)
                     st.session_state.pop("tpl_intent", None)
-                st.rerun()
-        else:
-            st.info("暂无模板，在左侧创建第一个。")
+                    st.rerun()
+
+            st.divider()
+            st.caption("已有模板（%d 个）" % len(_tpls))
+            if _tpls:
+                _to_delete = None
+                for _i, _n in enumerate(_tpls):
+                    _t = _tpls[_n]
+                    _cnt = len(_t.get("issue_types") or [])
+                    c_info, c_del = st.columns([10, 1])
+                    with c_info:
+                        st.markdown("- **%s**：%d 项 · %s" % (
+                            _n, _cnt,
+                            ("已填要求" if (_t.get("requirement") or "").strip() else "无要求")))
+                    with c_del:
+                        if st.button("×", key=f"tpl_del_{_i}", help="删除模板：%s" % _n):
+                            _to_delete = _n
+                if _to_delete:
+                    del _tpls[_to_delete]
+                    core.save_config(cfg)
+                    if st.session_state.get("tpl_pick") == _to_delete:
+                        st.session_state.pop("tpl_pick", None)
+                        st.session_state.pop("_tpl_pick_prev", None)
+                        st.session_state.pop("tpl_name_input", None)
+                        st.session_state.pop("tpl_issues", None)
+                        st.session_state.pop("tpl_req", None)
+                        st.session_state.pop("tpl_intent", None)
+                    st.rerun()
+            else:
+                st.info("暂无模板，在左侧创建第一个。")
 
 # ============ 历史记录 ============
 elif _selected == "历史记录":
+    st.markdown(
+        '<div class="ci-eyebrow">管理 · 历史记录'
+        '<span class="ci-help" data-tooltip="查看已执行的巡检批次，复核问题通话、导出结果，或导入外部已分析好的结果文件。">?</span></div>',
+        unsafe_allow_html=True)
+
     summaries = core.list_batches()
     if not summaries:
         st.info("暂无历史批次。")
     else:
-        label_pick = st.selectbox("选择历史批次", [s["label"] for s in summaries])
-        picked = next(s for s in summaries if s["label"] == label_pick)
-        if st.button("打开此批次（载入到巡检页）"):
-            st.session_state["batch_id"] = picked["batch_id"]
-            st.rerun()
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">批次选择</div>', unsafe_allow_html=True)
+            label_pick = st.selectbox("选择历史批次", [s["label"] for s in summaries])
+            picked = next(s for s in summaries if s["label"] == label_pick)
+            if st.button("打开此批次（载入到巡检页）", use_container_width=True):
+                st.session_state["batch_id"] = picked["batch_id"]
+                st.rerun()
+
         try:
             batch = core.load_batch(picked["batch_id"])
             render_batch(batch, prefix="hist",
@@ -851,7 +865,7 @@ elif _selected == "历史记录":
                 st.rerun()
 
             # ---- 导入外部分析结果（离线模式：导出批次 → 外部分析 → 导回） ----
-            with st.expander("📥 导入已分析好的巡检结果（JSON）", expanded=False):
+            with st.expander("导入已分析好的巡检结果（JSON）", expanded=False):
                 st.caption("把在外部（如 WorkBuddy）分析好的结果文件上传回来，系统会按通话 ID 自动合并到当前批次。")
                 _imp = st.file_uploader("选择分析结果 JSON", type=["json"],
                                         key="hist_import_%s" % picked["batch_id"])
@@ -879,91 +893,100 @@ elif _selected == "回收站":
     if not _trash_items:
         st.info("回收站是空的。")
     else:
-        _restore_file = None
-        _delete_file = None
-        for _it in _trash_items:
-            _ts = _it["deleted_at"]
-            try:
-                _ts_fmt = datetime.strptime(_ts, "%Y%m%d%H%M%S").strftime("%Y-%m-%d %H:%M:%S")
-            except Exception:
-                _ts_fmt = _ts
-            c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
-            with c1:
-                st.caption(_it["kind"])
-                st.markdown("**%s**" % _it["original_name"])
-            with c2:
-                st.caption("删除时间")
-                st.markdown(_ts_fmt)
-            with c3:
-                st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-                if st.button("恢复", key="trash_restore_%s" % _it["filename"],
-                             use_container_width=True):
-                    _restore_file = _it["filename"]
-            with c4:
-                st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-                if st.button("×", key="trash_del_%s" % _it["filename"],
-                             help="永久删除", use_container_width=True):
-                    _delete_file = _it["filename"]
-        if _restore_file:
-            if core.restore_trash_item(_restore_file):
-                st.success("已恢复：%s" % _restore_file)
-            else:
-                st.error("恢复失败")
-            st.rerun()
-        if _delete_file:
-            if core.delete_trash_item(_delete_file):
-                st.success("已永久删除")
-            else:
-                st.error("删除失败")
-            st.rerun()
-        st.divider()
-        if st.button("清空回收站", type="secondary"):
-            core.clear_trash()
-            st.success("回收站已清空")
-            st.rerun()
+        with st.container(border=True):
+            st.markdown('<div class="ci-card-title">已删除项目</div>', unsafe_allow_html=True)
+            _restore_file = None
+            _delete_file = None
+            for _it in _trash_items:
+                _ts = _it["deleted_at"]
+                try:
+                    _ts_fmt = datetime.strptime(_ts, "%Y%m%d%H%M%S").strftime("%Y-%m-%d %H:%M:%S")
+                except Exception:
+                    _ts_fmt = _ts
+                c1, c2, c3, c4 = st.columns([2, 3, 1, 1])
+                with c1:
+                    st.caption(_it["kind"])
+                    st.markdown("**%s**" % _it["original_name"])
+                with c2:
+                    st.caption("删除时间")
+                    st.markdown(_ts_fmt)
+                with c3:
+                    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+                    if st.button("恢复", key="trash_restore_%s" % _it["filename"],
+                                 use_container_width=True):
+                        _restore_file = _it["filename"]
+                with c4:
+                    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+                    if st.button("×", key="trash_del_%s" % _it["filename"],
+                                 help="永久删除", use_container_width=True):
+                        _delete_file = _it["filename"]
+            if _restore_file:
+                if core.restore_trash_item(_restore_file):
+                    st.success("已恢复：%s" % _restore_file)
+                else:
+                    st.error("恢复失败")
+                st.rerun()
+            if _delete_file:
+                if core.delete_trash_item(_delete_file):
+                    st.success("已永久删除")
+                else:
+                    st.error("删除失败")
+                st.rerun()
+            st.divider()
+            if st.button("清空回收站", type="secondary"):
+                core.clear_trash()
+                st.success("回收站已清空")
+                st.rerun()
 
 # ============ 设置 ============
 elif _selected == "设置":
-    st.subheader("模型接口配置（OpenAI 兼容格式）")
-    provider_names = list(core.PROVIDERS.keys())
-    cur_provider = cfg.get("provider")
-    p_idx = provider_names.index(cur_provider) if cur_provider in provider_names else 0
-    provider = st.selectbox("模型服务商", provider_names, index=p_idx)
+    st.markdown(
+        '<div class="ci-eyebrow">管理 · 设置'
+        '<span class="ci-help" data-tooltip="配置 AI 模型服务商、Base URL、模型名称与 API Key；配置与数据均保存在本机 ~/.call_inspector/ 目录。">?</span></div>',
+        unsafe_allow_html=True)
 
-    default_base, default_model = core.PROVIDERS[provider]
-    base_url = st.text_input("API Base URL",
-                             value=cfg.get("base_url") or default_base,
-                             placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1")
-    model = st.text_input("模型名称", value=cfg.get("model") or default_model,
-                          placeholder="qwen-plus / deepseek-chat / gpt-4o-mini")
-    saved_key = core.get_api_key(cfg)
-    api_key = st.text_input("API Key", type="password", value="",
-                            placeholder="（已保存，留空则不修改）" if saved_key else "输入后点击保存",
-                            help="API Key 以混淆形式保存在本机 ~/.call_inspector/config.json，不会上传")
-    concurrency = st.slider("并发分析数（越大越快，注意接口限流）", 1, 10,
-                            int(cfg.get("concurrency", 5)))
+    with st.container(border=True):
+        st.markdown('<div class="ci-card-title">模型接口配置</div>', unsafe_allow_html=True)
+        st.caption("OpenAI 兼容格式")
+        provider_names = list(core.PROVIDERS.keys())
+        cur_provider = cfg.get("provider")
+        p_idx = provider_names.index(cur_provider) if cur_provider in provider_names else 0
+        provider = st.selectbox("模型服务商", provider_names, index=p_idx)
 
-    s1, s2 = st.columns(2)
-    with s1:
-        if st.button("保存配置", type="primary"):
-            cfg["provider"] = provider
-            cfg["base_url"] = base_url.strip()
-            cfg["model"] = model.strip()
-            cfg["concurrency"] = concurrency
-            if api_key.strip():
-                cfg["api_key_b64"] = core.obfuscate(api_key.strip())
-            core.save_config(cfg)
-            st.success("配置已保存。")
-            time.sleep(0.6)
-            st.rerun()
-    with s2:
-        if st.button("测试连接"):
-            use_key = api_key.strip() or saved_key
-            if not use_key:
-                st.error("请先填写并保存 API Key。")
-            else:
-                with st.spinner("测试中…"):
-                    ok, msg = core.test_connection(base_url.strip(), model.strip(), use_key)
-                (st.success if ok else st.error)(msg)
+        default_base, default_model = core.PROVIDERS[provider]
+        base_url = st.text_input("API Base URL",
+                                 value=cfg.get("base_url") or default_base,
+                                 placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1")
+        model = st.text_input("模型名称", value=cfg.get("model") or default_model,
+                              placeholder="qwen-plus / deepseek-chat / gpt-4o-mini")
+        saved_key = core.get_api_key(cfg)
+        api_key = st.text_input("API Key", type="password", value="",
+                                placeholder="（已保存，留空则不修改）" if saved_key else "输入后点击保存",
+                                help="API Key 以混淆形式保存在本机 ~/.call_inspector/config.json，不会上传")
+        concurrency = st.slider("并发分析数（越大越快，注意接口限流）", 1, 10,
+                                int(cfg.get("concurrency", 5)))
+
+        s1, s2 = st.columns(2)
+        with s1:
+            if st.button("保存配置", type="primary", use_container_width=True):
+                cfg["provider"] = provider
+                cfg["base_url"] = base_url.strip()
+                cfg["model"] = model.strip()
+                cfg["concurrency"] = concurrency
+                if api_key.strip():
+                    cfg["api_key_b64"] = core.obfuscate(api_key.strip())
+                core.save_config(cfg)
+                st.success("配置已保存。")
+                time.sleep(0.6)
+                st.rerun()
+        with s2:
+            if st.button("测试连接", use_container_width=True):
+                use_key = api_key.strip() or saved_key
+                if not use_key:
+                    st.error("请先填写并保存 API Key。")
+                else:
+                    with st.spinner("测试中…"):
+                        ok, msg = core.test_connection(base_url.strip(), model.strip(), use_key)
+                    (st.success if ok else st.error)(msg)
 
     st.caption("配置与数据均保存在本机 ~/.call_inspector/ 目录下；删除的话术/批次会移入 ~/.call_inspector/trash/。")
